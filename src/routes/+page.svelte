@@ -1,11 +1,7 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
-	import '@fontsource/baskervville/latin-400.css';
-	import '@fontsource/inter/latin-400.css';
-	import '@fontsource/inter/latin-600.css';
-	import '@fontsource/ibm-plex-mono/latin-400.css';
-	import '../lib/site.scss';
-	import { decisions, experiences, profile, skills } from '../lib/cv.js';
+	import AuditDiagram from '../lib/AuditDiagram.svelte';
+	import { decisions, edfAudit, experiences, profile, skills } from '../lib/cv.js';
 
 	const navigation = [
 		{ href: '#experiences', label: 'Expériences' },
@@ -20,7 +16,6 @@
 		name="description"
 		content="CV d’Antoine Greuzard, Lead Developer PHP à Lyon. Expériences, décisions techniques et compétences en Symfony, Laravel et WordPress."
 	/>
-	<meta name="theme-color" content="#fbf8f2" />
 </svelte:head>
 
 <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -38,12 +33,13 @@
 	<main id="contenu" tabindex="-1">
 		<section class="hero" aria-labelledby="titre">
 			<div>
-				<h1 id="titre">{profile.name}</h1>
-				<p class="role">{profile.role}</p>
-				<p class="intro">{profile.intro}</p>
+				<p class="audit-context">{edfAudit.context}</p>
+				<h1 id="titre">{edfAudit.title}</h1>
+				<p class="intro">{edfAudit.description}</p>
+				<p class="byline"><strong>{profile.name}</strong> <span>{profile.role}</span></p>
 				<div class="hero-links">
-					<a class="primary-link" href="#experiences">
-						Voir mes expériences <span aria-hidden="true">↓</span>
+					<a class="case-link" href={resolve(edfAudit.path)}>
+						Lire la fiche EDF <span aria-hidden="true">↗</span>
 					</a>
 					<a href={asset('antoine-greuzard-cv.pdf')} download>
 						Télécharger mon CV <span aria-hidden="true">↓</span>
@@ -51,17 +47,7 @@
 				</div>
 			</div>
 
-			<figure class="audit">
-				<div class="audit-drawing">
-					<div class="audit-source">Application PHP</div>
-					<div class="audit-arrow" aria-hidden="true"></div>
-					<div class="audit-result">Cible PHP 8.5</div>
-					<p class="audit-note">Vérifier la compatibilité des dépendances</p>
-				</div>
-				<figcaption>
-					<a href="#decisions">Audit de migration · EDF, oct. 2026</a>
-				</figcaption>
-			</figure>
+			<AuditDiagram />
 		</section>
 
 		<section class="chapter" id="experiences" aria-labelledby="titre-experiences">
@@ -87,7 +73,13 @@
 					<li class="entry">
 						<p class="entry-note">{decision.context}</p>
 						<div class="entry-body">
-							<h3>{decision.title}</h3>
+							<h3>
+								{#if 'path' in decision}
+									<a href={resolve(decision.path)}>{decision.title}</a>
+								{:else}
+									{decision.title}
+								{/if}
+							</h3>
 							<p>{decision.description}</p>
 						</div>
 					</li>

@@ -2,7 +2,8 @@
 
 ## Parcours
 
-- En ouvrant l’accueil, le lecteur voit le nom d’Antoine Greuzard, son rôle de Lead Developer PHP et les accès aux expériences et au CV.
+- En ouvrant l’accueil, le lecteur découvre l’audit EDF, le rôle de Lead Developer PHP d’Antoine Greuzard et les accès aux expériences et au CV.
+- Le lecteur peut suivre les trois étapes de l’audit dans le schéma, puis ouvrir une fiche dédiée qui précise la démarche et les livrables.
 - Le lecteur peut parcourir les expériences, consulter deux cas issus de missions réelles et rejoindre les profils LinkedIn et GitHub.
 - Sur mobile, les liens vers les sections sont visibles dès l’accueil et la page se lit sur une colonne.
 - Les liens d’ancre défilent progressivement et signalent la section atteinte. Avec la réduction des animations activée, le déplacement est immédiat.

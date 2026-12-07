@@ -8,14 +8,13 @@ interface Experience {
 export const profile = {
 	name: 'Antoine Greuzard',
 	role: 'Lead Developer PHP',
-	intro: 'Je fais évoluer des applications PHP et j’accompagne les équipes qui les maintiennent.',
 	location: 'Lyon'
 } as const;
 
 export const experiences: readonly Experience[] = [
 	{
 		period: 'Avr. 2024 – aujourd’hui',
-		role: 'Développeur PHP senior / Référent technique',
+		role: 'Lead Developer PHP / Référent technique',
 		organization: 'CGI · Lyon',
 		summary:
 			'Audit de migration PHP pour EDF. Référent technique sur trois sites WordPress pour France Compétences, de l’analyse des besoins à la livraison. Maintenance d’applications métier et développement d’API Symfony pour la DGAC.'
@@ -61,13 +60,36 @@ export const experiences: readonly Experience[] = [
 	}
 ];
 
+export const edfAudit = {
+	context: 'EDF · Octobre 2026',
+	title: 'Préparer une migration vers PHP 8.5',
+	description:
+		'En tant que Lead Developer PHP chez CGI, j’ai audité une application pour EDF. J’ai analysé le code et les dépendances, puis établi une stratégie de migration et un chiffrage en jours-homme.',
+	path: '/missions/edf-migration-php-85',
+	steps: [
+		{
+			title: 'Analyser l’existant',
+			summary: 'Architecture, code et dépendances',
+			detail:
+				'J’ai examiné l’architecture, le code et les dépendances de l’application. Cette lecture m’a permis de repérer les parties du code à revoir au regard des évolutions de PHP et d’évaluer la compatibilité des dépendances.'
+		},
+		{
+			title: 'Qualifier les risques',
+			summary: 'Incompatibilités et impacts techniques',
+			detail:
+				'J’ai relevé les incompatibilités et évalué les risques techniques pour distinguer les adaptations à prévoir des points qui nécessiteraient une vérification pendant la migration.'
+		},
+		{
+			title: 'Préparer la migration',
+			summary: 'Stratégie, chiffrage et validation',
+			detail:
+				'J’ai défini une stratégie de migration et estimé la charge en jours-homme. Le chiffrage couvrait le développement, les adaptations techniques, les tests de non-régression, la validation fonctionnelle et les marges liées aux risques.'
+		}
+	]
+} as const;
+
 export const decisions = [
-	{
-		context: 'EDF · Oct. 2026',
-		title: 'Préparer une migration vers PHP 8.5',
-		description:
-			'J’ai analysé le code et les dépendances pour identifier les incompatibilités. L’audit a débouché sur une stratégie de migration et un chiffrage qui intègre les tests de non-régression et la validation fonctionnelle.'
-	},
+	edfAudit,
 	{
 		context: 'France Compétences',
 		title: 'Faire évoluer trois sites WordPress',
