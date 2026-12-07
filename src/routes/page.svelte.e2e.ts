@@ -2,9 +2,12 @@ import { expect, test } from '@playwright/test';
 
 test('présente le profil et les expériences sans débordement', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Antoine Greuzard', level: 1 })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { name: 'Préparer une migration vers PHP 8.5', level: 1 })
+	).toBeVisible();
+	await expect(page.getByText('Antoine Greuzard', { exact: true })).toBeVisible();
 	await expect(page.getByText('Lead Developer PHP', { exact: true })).toBeVisible();
-	await page.getByRole('link', { name: 'Voir mes expériences' }).click();
+	await page.getByRole('link', { name: 'Expériences', exact: true }).click();
 	await expect(page).toHaveURL(/#experiences$/);
 	await expect(page.getByRole('heading', { name: 'Expériences', exact: true })).toBeInViewport();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -21,7 +24,7 @@ test('accède aux décisions techniques depuis la navigation visible', async ({ 
 	await expect(page).toHaveURL(/#decisions$/);
 	await expect(page.getByRole('heading', { name: 'Décisions techniques' })).toBeInViewport();
 	await expect(
-		page.getByRole('heading', { name: 'Préparer une migration vers PHP 8.5' })
+		page.getByRole('heading', { name: 'Préparer une migration vers PHP 8.5', level: 3 })
 	).toBeVisible();
 });
 
@@ -33,7 +36,24 @@ test('rejoint les ancres sans animation quand le mouvement est réduit', async (
 	await expect(page.locator('#contact')).toHaveCSS('animation-name', 'none');
 	await page.getByRole('link', { name: 'Haut de page' }).click();
 	await expect(page).toHaveURL(/#accueil$/);
-	await expect(page.getByRole('heading', { name: 'Antoine Greuzard', level: 1 })).toBeInViewport();
+	await expect(
+		page.getByRole('heading', { name: 'Préparer une migration vers PHP 8.5', level: 1 })
+	).toBeInViewport();
+});
+
+test('ouvre la fiche EDF et revient aux décisions techniques', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.locator('.audit').getByRole('listitem')).toHaveCount(3);
+	await page.getByRole('link', { name: 'Lire la fiche EDF' }).click();
+	await expect(page).toHaveURL(/\/missions\/edf-migration-php-85\/$/);
+	await expect(page.getByRole('heading', { name: 'Comment j’ai mené l’audit' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Ce que j’ai livré' })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+		page.viewportSize()?.width
+	);
+	await page.getByRole('link', { name: 'Retour aux décisions techniques' }).click();
+	await expect(page).toHaveURL(/\/#decisions$/);
+	await expect(page.getByRole('heading', { name: 'Décisions techniques' })).toBeInViewport();
 });
 
 test('télécharge le CV PDF', async ({ page, request }) => {
