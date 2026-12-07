@@ -71,6 +71,42 @@ jobs:
           npm exec --yes --package=wrangler@4.171.1 -- wrangler pages deploy build \
             --project-name=carnet-architecture-antoine --branch=main --commit-hash="$GITHUB_SHA"
       - name: Vérifier le site public
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          homepage="$(curl --fail --silent --show-error --retry 3 --max-time 10 https://antoinegreuzard.fr/)"
-          grep -Eq '<link rel="canonical" href="https://antoinegreuzard\.fr/" */?>' <<< "$homepage"
+          origin="https://antoinegreuzard.fr"
+          response_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$response_dir"' EXIT
+          status="$(curl --silent --show-error --retry 3 --max-time 10 \
+            --dump-header "$response_dir/headers" --output "$response_dir/homepage" \
+            --write-out '%{http_code}' "$origin/")"
+
+          if [ "$status" = 403 ] && grep -iqE '^cf-mitigated:[[:space:]]*challenge[[:space:]]*$' "$response_dir/headers"; then
+            echo '::warning::Cloudflare a soumis le contrôle du domaine public à un challenge. Vérification du déploiement Pages.'
+            deployment_url="$(curl --fail --silent --show-error --retry 3 --max-time 10 \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/carnet-architecture-antoine" \
+              | jq -er --arg sha "$GITHUB_SHA" --arg origin "$origin" '.result.canonical_deployment
+                  | select(.environment == "production" and .latest_stage.name == "deploy" and .latest_stage.status == "success")
+                  | select(.deployment_trigger.metadata.commit_hash == $sha and (.aliases | index($origin)))
+                  | .url | select(test("^https://[a-z0-9-]+\\.carnet-architecture-antoine\\.pages\\.dev$"))')" || {
+              echo '::error::Le déploiement Cloudflare Pages attendu est introuvable.'
+              exit 1
+            }
+            status="$(curl --silent --show-error --retry 3 --max-time 10 \
+              --dump-header "$response_dir/headers" --output "$response_dir/homepage" \
+              --write-out '%{http_code}' "$deployment_url/")"
+          fi
+
+          if [ "$status" != 200 ]; then
+            echo "::error::Le contrôle du site a reçu HTTP $status."
+            grep -i '^cf-ray:' "$response_dir/headers" || true
+            exit 1
+          fi
+
+          grep -Eq '<link rel="canonical" href="https://antoinegreuzard\.fr/" */?>' "$response_dir/homepage" || {
+            echo '::error::L’URL canonique du site publié est incorrecte.'
+            exit 1
+          }
