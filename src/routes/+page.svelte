@@ -4,7 +4,7 @@
 		decisions,
 		edfAudit,
 		edfAuditChecks,
-		experiences,
+		experienceChapters,
 		missionSkills,
 		profile
 	} from '../lib/cv.js';
@@ -92,18 +92,25 @@
 
 		<section class="chapter" id="experiences" aria-labelledby="titre-experiences">
 			<h2 id="titre-experiences">Expériences</h2>
-			<ol class="entries">
-				{#each experiences as experience (experience.organization)}
-					<li class="entry">
-						<p class="entry-note">{experience.period}</p>
-						<div class="entry-body">
-							<h3>{experience.role}</h3>
-							<p class="organization">{experience.organization}</p>
-							<p>{experience.summary}</p>
-						</div>
-					</li>
+			<div class="timeline">
+				{#each experienceChapters as chapter (chapter.title)}
+					<section class="timeline-chapter">
+						<h3>{chapter.title}</h3>
+						<ol class="entries" role="list">
+							{#each chapter.entries as experience (experience.organization)}
+								<li class="entry">
+									<p class="entry-note">{experience.period}</p>
+									<div class="entry-body">
+										<h4>{experience.role}</h4>
+										<p class="organization">{experience.organization}</p>
+										<p>{experience.summary}</p>
+									</div>
+								</li>
+							{/each}
+						</ol>
+					</section>
 				{/each}
-			</ol>
+			</div>
 		</section>
 
 		<section class="chapter" id="competences" aria-labelledby="titre-pratiques">

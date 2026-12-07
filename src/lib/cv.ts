@@ -25,52 +25,67 @@ export const profile = {
 	location: 'Lyon'
 } as const;
 
-export const experiences: readonly Experience[] = [
+export const experienceChapters: readonly { title: string; entries: readonly Experience[] }[] = [
 	{
-		period: 'Avr. 2024 – aujourd’hui',
-		role: 'Lead Developer PHP / Référent technique',
-		organization: 'CGI · Lyon',
-		summary:
-			'Audit de migration PHP pour EDF. Référent technique sur trois sites WordPress pour France Compétences, de l’analyse des besoins à la livraison. Maintenance d’applications métier et développement d’API Symfony pour la DGAC.'
+		title: 'Pilotage technique',
+		entries: [
+			{
+				period: 'Avr. 2024 – aujourd’hui',
+				role: 'Lead Developer PHP / Référent technique',
+				organization: 'CGI · Lyon',
+				summary:
+					'Audit de migration PHP pour EDF. Référent technique sur trois sites WordPress pour France Compétences, de l’analyse des besoins à la livraison. Maintenance d’applications métier et développement d’API Symfony pour la DGAC.'
+			}
+		]
 	},
 	{
-		period: 'Oct. 2023 – févr. 2024',
-		role: 'Accompagnateur pédagogique technique',
-		organization: 'Epitech Digital School · Lyon',
-		summary:
-			'Accompagnement des étudiants en développement web, IA et IoT, animation d’ateliers et coordination du hub d’innovation.'
+		title: 'Gestion de projet et transmission',
+		entries: [
+			{
+				period: 'Oct. 2023 – févr. 2024',
+				role: 'Accompagnateur pédagogique technique',
+				organization: 'Epitech Digital School · Lyon',
+				summary:
+					'Accompagnement des étudiants en développement web, IA et IoT, animation d’ateliers et coordination du hub d’innovation.'
+			},
+			{
+				period: 'Oct. 2022 – oct. 2023',
+				role: 'Développeur web',
+				organization: 'Influactive · Dardilly',
+				summary: 'Création de sites sur mesure avec WordPress et TYPO3, maintenance et support.'
+			},
+			{
+				period: 'Juil. 2022 – mars 2024',
+				role: 'Développeur web / Chef de projet',
+				organization: 'Freelance · En partenariat avec des agences web',
+				summary:
+					'Développement de projets PHP avec Symfony, Laravel et WordPress, et gestion de projet.'
+			}
+		]
 	},
 	{
-		period: 'Oct. 2022 – oct. 2023',
-		role: 'Développeur web',
-		organization: 'Influactive · Dardilly',
-		summary: 'Création de sites sur mesure avec WordPress et TYPO3, maintenance et support.'
-	},
-	{
-		period: 'Juil. 2022 – mars 2024',
-		role: 'Développeur web / Chef de projet',
-		organization: 'Freelance · En partenariat avec des agences web',
-		summary:
-			'Développement de projets PHP avec Symfony, Laravel et WordPress, et gestion de projet.'
-	},
-	{
-		period: 'Avr. 2021 – sept. 2022',
-		role: 'Développeur web',
-		organization: 'Agence Séquane · Pontarlier',
-		summary: 'Développement web, gestion de projets, support technique et formation.'
-	},
-	{
-		period: 'Janv. 2021 – mars 2021',
-		role: 'Développeur web',
-		organization: 'ADaKa · Bourg-en-Bresse',
-		summary: 'Développement et intégration de sites web en agence.'
-	},
-	{
-		period: 'Nov. 2016 – juil. 2020',
-		role: 'Développeur web',
-		organization: 'IMS ON LINE · Replonges',
-		summary:
-			'Intégration, développement et maintenance de sites, suivi de projets et support client.'
+		title: 'Développement et intégration web',
+		entries: [
+			{
+				period: 'Avr. 2021 – sept. 2022',
+				role: 'Développeur web',
+				organization: 'Agence Séquane · Pontarlier',
+				summary: 'Développement web, gestion de projets, support technique et formation.'
+			},
+			{
+				period: 'Janv. 2021 – mars 2021',
+				role: 'Développeur web',
+				organization: 'ADaKa · Bourg-en-Bresse',
+				summary: 'Développement et intégration de sites web en agence.'
+			},
+			{
+				period: 'Nov. 2016 – juil. 2020',
+				role: 'Développeur web',
+				organization: 'IMS ON LINE · Replonges',
+				summary:
+					'Intégration, développement et maintenance de sites, suivi de projets et support client.'
+			}
+		]
 	}
 ];
 

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { decisions, experiences } from './cv';
+import { decisions, experienceChapters } from './cv';
+
+const experiences = experienceChapters.flatMap(({ entries }) => entries);
 
 test('les organisations et les décisions ont des clés de rendu uniques', () => {
 	const organizations = experiences.map(({ organization }) => organization);

@@ -10,6 +10,13 @@ test('présente le profil et les expériences sans débordement', async ({ page 
 	await page.getByRole('link', { name: 'Expériences', exact: true }).click();
 	await expect(page).toHaveURL(/#experiences$/);
 	await expect(page.getByRole('heading', { name: 'Expériences', exact: true })).toBeInViewport();
+	const timeline = page.getByRole('region', { name: 'Expériences' });
+	await expect(timeline.getByRole('heading', { level: 3 })).toHaveText([
+		'Pilotage technique',
+		'Gestion de projet et transmission',
+		'Développement et intégration web'
+	]);
+	await expect(timeline.getByRole('listitem')).toHaveCount(7);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
 		page.viewportSize()?.width
 	);
