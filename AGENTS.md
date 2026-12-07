@@ -1,9 +1,5 @@
 # Carnet d’architecture
 
-## Identité Git
-
-Dans ce dépôt, utiliser `antoin.greuzard@gmail.com` comme adresse d’auteur et de committer. Vérifier l’adresse effective avec `git var GIT_AUTHOR_IDENT` et `git var GIT_COMMITTER_IDENT` avant un commit. Configurer l’adresse au niveau du dépôt avec `git config --local user.email antoin.greuzard@gmail.com`.
-
 ## Développement
 
 - Utiliser SvelteKit, TypeScript et Sass. Le site est pré-rendu et le build statique est destiné à Cloudflare Pages.
