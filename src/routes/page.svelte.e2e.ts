@@ -48,6 +48,9 @@ test('ouvre la fiche EDF et revient aux décisions techniques', async ({ page })
 	await expect(auditBoard.getByText('Validation prévue', { exact: true })).toHaveCount(3);
 	await page.getByRole('link', { name: 'Lire la fiche EDF' }).click();
 	await expect(page).toHaveURL(/\/missions\/edf-migration-php-85\/$/);
+	await expect(
+		page.getByRole('figure', { name: 'Mon rôle dans l’audit' }).getByRole('listitem')
+	).toHaveCount(3);
 	await expect(page.getByRole('heading', { name: 'Comment j’ai mené l’audit' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Ce que j’ai livré' })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -66,7 +69,9 @@ test('ouvre la fiche France Compétences depuis les décisions techniques', asyn
 		page.getByRole('heading', { name: 'Faire évoluer trois sites WordPress' })
 	).toBeVisible();
 	await expect(page.getByText('Référent technique · CGI')).toBeVisible();
-	await expect(page.locator('.audit').getByRole('listitem')).toHaveCount(3);
+	await expect(
+		page.getByRole('figure', { name: 'Mon rôle sur les trois sites' }).getByRole('listitem')
+	).toHaveCount(3);
 	await expect(
 		page.getByRole('heading', { name: 'Comment j’interviens dans le code' })
 	).toBeVisible();
@@ -81,8 +86,12 @@ test('ouvre la fiche DGAC et présente le développement et l’accompagnement',
 	await expect(
 		page.getByRole('heading', { name: 'Faire évoluer des applications métier Symfony' })
 	).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Accompagner un développeur' })).toBeVisible();
-	await expect(page.locator('.audit').getByRole('listitem')).toHaveCount(3);
+	await expect(
+		page.getByRole('heading', { name: 'Accompagner un développeur', level: 3 })
+	).toBeVisible();
+	await expect(
+		page.getByRole('figure', { name: 'Mon rôle sur les applications métier' }).getByRole('listitem')
+	).toHaveCount(3);
 	await page.getByRole('link', { name: 'Retour aux décisions techniques' }).click();
 	await expect(page).toHaveURL(/\/#decisions$/);
 });

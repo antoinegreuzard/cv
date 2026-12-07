@@ -229,6 +229,13 @@ h3 {
 		font-size: 0.825rem;
 		line-height: 1.45;
 	}
+
+	p {
+		margin-top: 0.35rem;
+		color: var(--muted);
+		font-size: 0.875rem;
+		line-height: 1.45;
+	}
 }
 
 .intro {
@@ -286,67 +293,6 @@ h3 {
 	}
 }
 
-.audit {
-	width: 100%;
-	max-width: 28rem;
-	margin-inline: auto;
-
-	figcaption {
-		margin-bottom: 0.55rem;
-		color: var(--muted);
-		font: 0.78rem/1.5 $mono;
-	}
-}
-
-.audit-drawing {
-	display: grid;
-	gap: 1rem;
-	margin: 0;
-	padding: clamp(0.7rem, 2vw, 1.25rem);
-	border: 1px solid var(--grid);
-	list-style: none;
-	background-image:
-		linear-gradient(to right, var(--grid) 1px, transparent 1px),
-		linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-	background-size: 1rem 1rem;
-}
-
-.audit-step {
-	position: relative;
-	display: grid;
-	grid-template-columns: 2rem minmax(0, 1fr);
-	gap: 0.65rem;
-	padding: 0.6rem 0.7rem;
-	border: 1px solid var(--rule);
-	background: var(--paper);
-	font-size: 0.95rem;
-
-	&:not(:last-child)::after {
-		position: absolute;
-		top: 100%;
-		left: 1.6rem;
-		height: calc(1rem + 2px);
-		border-left: 1px solid var(--brick);
-		content: '';
-	}
-
-	&:last-child {
-		border-color: var(--brick);
-	}
-}
-
-.audit-number {
-	color: var(--brick);
-	font: 0.8rem/1.95 $mono;
-}
-
-.audit-summary {
-	display: block;
-	color: var(--muted);
-	font-size: 0.82rem;
-	line-height: 1.4;
-}
-
 .case-section {
 	> p,
 	.case-steps {
@@ -360,6 +306,11 @@ h3 {
 	margin: 0;
 	padding-inline-start: 1.6rem;
 
+	li {
+		padding-inline-start: 0.6rem;
+		border-inline-start: 1px solid var(--grid);
+	}
+
 	li::marker {
 		color: var(--brick);
 		font-family: $mono;
@@ -368,6 +319,12 @@ h3 {
 	p {
 		margin-top: 0.4rem;
 	}
+}
+
+.case-outcome > p {
+	padding: 0.9rem 1rem;
+	border-inline-start: 2px solid var(--brick);
+	background: #f3eee5;
 }
 
 .chapter {
@@ -538,10 +495,6 @@ h3 {
 
 	.intro {
 		margin-top: 1rem;
-	}
-
-	.audit {
-		margin-inline: 0;
 	}
 
 	.entry,

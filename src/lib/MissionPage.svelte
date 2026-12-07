@@ -21,7 +21,7 @@
 
 	<main id="contenu" tabindex="-1">
 		<article>
-			<div class="hero">
+			<div class="hero hero-with-audit">
 				<header>
 					<p class="audit-context">{mission.context}</p>
 					<h1>{mission.title}</h1>
@@ -48,7 +48,7 @@
 				</ol>
 			</section>
 
-			<section class="chapter case-section">
+			<section class="chapter case-section case-outcome">
 				<h2>{mission.outcomeTitle}</h2>
 				<p>{mission.outcome}</p>
 			</section>
