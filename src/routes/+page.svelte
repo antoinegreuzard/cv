@@ -17,6 +17,10 @@
 	];
 </script>
 
+<svelte:head>
+	<meta name="google-site-verification" content="g2YIkflaR3MRZhXz5YdjrNKg-PhAII9KDZTJU-kFM3k" />
+</svelte:head>
+
 <PageMetadata
 	title={`${profile.name} | ${profile.role} à ${profile.location}`}
 	description="CV d’Antoine Greuzard, Lead Developer PHP à Lyon. Trois missions détaillées : audit PHP 8.5 chez EDF, WordPress pour France Compétences et Symfony à la DGAC."
