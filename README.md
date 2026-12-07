@@ -1,6 +1,6 @@
 # Carnet d’architecture
 
-CV web d’Antoine Greuzard, Lead Developer PHP. Le site reprend la maquette V2 et présente un parcours, deux cas techniques et une version téléchargeable du CV.
+CV web d’Antoine Greuzard, Lead Developer PHP. Le site présente son parcours, trois fiches de mission et une version téléchargeable du CV.
 
 ## Développement
 
@@ -22,7 +22,7 @@ npm run lint
 npm test
 ```
 
-`npm run format` applique Prettier. Les tests Playwright couvrent la navigation et le téléchargement sur ordinateur et mobile, en servant le build de production. GitHub Actions exécute ces vérifications sur les pushes et les pull requests.
+`npm run format` applique Prettier. Les tests Playwright couvrent la navigation et le téléchargement sur ordinateur et mobile, en servant le build de production. GitHub Actions exécute ces vérifications à chaque push sur `main` et dans les pull requests vers `main`.
 
 ## Spec Kit
 
@@ -30,13 +30,8 @@ La configuration générée se trouve dans `.specify/`. La spécification, le pl
 
 ## Cloudflare Pages Free
 
-Dans Cloudflare, créer un projet **Pages** et importer le dépôt GitHub. Les paramètres du build statique sont les suivants.
+Après les tests sur `main`, GitHub Actions publie le dossier `build` testé par Playwright dans le projet Cloudflare Pages `carnet-architecture-antoine`. Le workflow téléverse directement les fichiers avec Wrangler. Il vérifie que le commit est toujours en tête de `main` avant la publication.
 
-| Paramètre             | Valeur                   |
-| --------------------- | ------------------------ |
-| Branche de production | `main`                   |
-| Commande de build     | `npm run build`          |
-| Répertoire de sortie  | `build`                  |
-| Version de Node.js    | `24` via `.node-version` |
+Le dépôt GitHub utilise la variable Actions `CLOUDFLARE_ACCOUNT_ID` et le secret Actions `CLOUDFLARE_API_TOKEN`. Le jeton doit avoir la permission **Cloudflare Pages · Edit** sur le compte du projet. Pour relancer les vérifications et la publication du commit courant, exécuter manuellement le workflow **Tests et déploiement** sur `main`.
 
-Le projet utilise l’adaptateur statique de SvelteKit. Pour servir localement le résultat du build, lancer `npm run build` puis `npm run preview`.
+Pour servir localement le résultat du build, lancer `npm run build` puis `npm run preview`.
