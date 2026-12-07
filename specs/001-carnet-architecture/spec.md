@@ -1,0 +1,20 @@
+# Spécification du Carnet d’architecture
+
+## Parcours
+
+- En ouvrant l’accueil, le lecteur voit le nom d’Antoine Greuzard, son rôle de Lead Developer PHP et les accès aux expériences et au CV.
+- Le lecteur peut parcourir les expériences, consulter deux cas issus de missions réelles et rejoindre les profils LinkedIn et GitHub.
+- Sur mobile, le menu donne accès aux mêmes sections et la page se lit sur une colonne.
+
+## Exigences
+
+- Reprendre la V2 avec le fond ivoire, les titres droits, les liens soulignés et le schéma annoté.
+- Croiser le CV fourni et LinkedIn pour présenter le parcours. Utiliser une version distribuable du PDF.
+- Générer un site statique avec SvelteKit, TypeScript et Sass pour Cloudflare Pages Free.
+- Conserver le plan et les tâches dans Spec Kit et les vérifications dans GitHub Actions.
+
+## Critères d’acceptation
+
+- Le titre, les expériences, les décisions et les liens de contact sont présents dans le HTML généré.
+- La navigation et le téléchargement du PDF fonctionnent sur ordinateur et sur un écran de 320 px.
+- Le build produit un fichier `build/index.html` et le PDF téléchargeable.
