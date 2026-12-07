@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>{profile.name} — {profile.role}</title>
+	<title>{profile.name} | {profile.role}</title>
 	<meta
 		name="description"
 		content="CV d’Antoine Greuzard, Lead Developer PHP à Lyon. Expériences, décisions techniques et compétences en Symfony, Laravel et WordPress."

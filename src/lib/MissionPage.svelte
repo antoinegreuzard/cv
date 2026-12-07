@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>{mission.title} · {mission.context} — {profile.name}</title>
+	<title>{mission.title} · {mission.context} | {profile.name}</title>
 	<meta name="description" content={mission.description} />
 </svelte:head>
 
