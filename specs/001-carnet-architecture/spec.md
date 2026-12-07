@@ -7,6 +7,7 @@
 - Depuis les décisions techniques, le lecteur peut ouvrir la fiche France Compétences et suivre le rôle de référent technique sur les trois sites WordPress, de l’analyse à la livraison.
 - Depuis les décisions techniques, le lecteur peut ouvrir la fiche DGAC et découvrir le travail sur les applications Symfony, les échanges avec le client et l’accompagnement d’un développeur.
 - La section « Compétences et pratiques » relie les compétences exercées chez EDF, France Compétences et à la DGAC à leurs fiches de mission.
+- La section « À propos de ce site » présente les choix techniques, les tests et la publication sur Cloudflare Pages.
 - Le lecteur peut parcourir les expériences, consulter deux cas issus de missions réelles et rejoindre les profils LinkedIn et GitHub.
 - Sur mobile, les liens vers les sections sont visibles dès l’accueil et la page se lit sur une colonne.
 - Les liens d’ancre défilent progressivement et signalent la section atteinte. Avec la réduction des animations activée, le déplacement est immédiat.

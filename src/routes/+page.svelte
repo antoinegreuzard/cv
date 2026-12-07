@@ -122,6 +122,36 @@
 				{/each}
 			</ul>
 		</section>
+
+		<section class="chapter" id="a-propos-du-site" aria-labelledby="titre-site">
+			<h2 id="titre-site">À propos de ce site</h2>
+			<dl class="entries">
+				<div class="entry">
+					<dt class="entry-note">Choix techniques</dt>
+					<dd class="entry-body">
+						J’ai choisi SvelteKit pour générer les pages HTML au moment du build. TypeScript
+						structure les données des missions, Sass gère la mise en page et les fiches partagent un
+						même modèle. Spec Kit garde une trace des parcours et des critères de vérification.
+					</dd>
+				</div>
+				<div class="entry">
+					<dt class="entry-note">Tests et qualité</dt>
+					<dd class="entry-body">
+						Vitest vérifie les données du CV. Playwright teste la navigation, l’ouverture des fiches
+						et le téléchargement du PDF sur ordinateur et mobile. GitHub Actions lance ces tests
+						avec le contrôle des types, ESLint et Prettier.
+					</dd>
+				</div>
+				<div class="entry">
+					<dt class="entry-note">Déploiement</dt>
+					<dd class="entry-body">
+						Je génère le site avec <code>npm run build</code>, puis je téléverse les fichiers du
+						dossier <code>build</code> sur l’offre gratuite de Cloudflare Pages. Cloudflare sert directement
+						ces fichiers sur l’adresse du Carnet.
+					</dd>
+				</div>
+			</dl>
+		</section>
 	</main>
 
 	<footer class="chapter contact" id="contact">
