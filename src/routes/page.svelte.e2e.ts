@@ -43,7 +43,9 @@ test('rejoint les ancres sans animation quand le mouvement est réduit', async (
 
 test('ouvre la fiche EDF et revient aux décisions techniques', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.locator('.audit').getByRole('listitem')).toHaveCount(3);
+	const auditGrid = page.getByRole('table', { name: /Grille d’audit EDF/ });
+	await expect(auditGrid.getByRole('columnheader')).toHaveCount(3);
+	await expect(auditGrid.getByRole('rowheader')).toHaveCount(3);
 	await page.getByRole('link', { name: 'Lire la fiche EDF' }).click();
 	await expect(page).toHaveURL(/\/missions\/edf-migration-php-85\/$/);
 	await expect(page.getByRole('heading', { name: 'Comment j’ai mené l’audit' })).toBeVisible();

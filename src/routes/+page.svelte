@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
-	import MissionDiagram from '../lib/MissionDiagram.svelte';
-	import { decisions, edfAudit, experiences, missionSkills, profile } from '../lib/cv.js';
+	import {
+		decisions,
+		edfAudit,
+		edfAuditChecks,
+		experiences,
+		missionSkills,
+		profile
+	} from '../lib/cv.js';
 
 	const navigation = [
 		{ href: '#experiences', label: 'Expériences' },
@@ -31,7 +37,7 @@
 	</header>
 
 	<main id="contenu" tabindex="-1">
-		<section class="hero" aria-labelledby="titre">
+		<section class="hero hero-with-audit" aria-labelledby="titre">
 			<div>
 				<p class="audit-context">{edfAudit.context}</p>
 				<h1 id="titre">{edfAudit.title}</h1>
@@ -47,7 +53,25 @@
 				</div>
 			</div>
 
-			<MissionDiagram mission={edfAudit} />
+			<table class="audit-grid">
+				<caption>Grille d’audit EDF <span>Synthèse</span></caption>
+				<thead>
+					<tr>
+						<th scope="col">Point à vérifier</th>
+						<th scope="col">Impact sur la migration</th>
+						<th scope="col">Validation prévue</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each edfAuditChecks as check (check.point)}
+						<tr>
+							<th scope="row">{check.point}</th>
+							<td>{check.impact}</td>
+							<td>{check.validation}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 		</section>
 
 		<section class="chapter" id="experiences" aria-labelledby="titre-experiences">

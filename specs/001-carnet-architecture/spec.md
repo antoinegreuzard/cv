@@ -3,7 +3,7 @@
 ## Parcours
 
 - En ouvrant l’accueil, le lecteur découvre l’audit EDF, le rôle de Lead Developer PHP d’Antoine Greuzard et les accès aux expériences et au CV.
-- Le lecteur peut suivre les trois étapes de l’audit dans le schéma, puis ouvrir une fiche dédiée qui précise la démarche et les livrables.
+- L’accueil présente une grille EDF avec trois points à vérifier, leur impact et la validation prévue. La fiche dédiée détaille les étapes de l’audit et les livrables.
 - Depuis les décisions techniques, le lecteur peut ouvrir la fiche France Compétences et suivre le rôle de référent technique sur les trois sites WordPress, de l’analyse à la livraison.
 - Depuis les décisions techniques, le lecteur peut ouvrir la fiche DGAC et découvrir le travail sur les applications Symfony, les échanges avec le client et l’accompagnement d’un développeur.
 - La section « Compétences et pratiques » relie les compétences exercées chez EDF, France Compétences et à la DGAC à leurs fiches de mission.

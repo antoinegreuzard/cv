@@ -166,6 +166,49 @@ h3 {
 	font: 0.85rem/1.5 $mono;
 }
 
+.hero-with-audit {
+	grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+}
+
+.audit-grid {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+	border-bottom: 1px solid var(--rule);
+	background: #f3eee5;
+	font-size: clamp(0.75rem, 1.1vw, 0.9rem);
+	line-height: 1.45;
+
+	caption {
+		padding-bottom: 0.65rem;
+		border-bottom: 2px solid var(--brick);
+		font: 0.78rem/1.5 $mono;
+		text-align: left;
+
+		span {
+			margin-inline-start: 0.55rem;
+			color: var(--muted);
+		}
+	}
+
+	th,
+	td {
+		padding: 0.7rem clamp(0.3rem, 1vw, 0.85rem);
+		border-bottom: 1px solid var(--grid);
+		overflow-wrap: anywhere;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		color: var(--brick);
+	}
+
+	tbody th {
+		font-weight: 600;
+	}
+}
+
 .intro {
 	max-width: 53ch;
 	margin-top: 1.6rem;

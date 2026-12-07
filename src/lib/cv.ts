@@ -110,6 +110,24 @@ export const edfAudit = {
 	]
 } as const satisfies Mission;
 
+export const edfAuditChecks = [
+	{
+		point: 'Code existant',
+		impact: 'Adaptations aux changements de PHP 8.5',
+		validation: 'Tests de non-régression'
+	},
+	{
+		point: 'Dépendances',
+		impact: 'Risques de compatibilité à prendre en compte dans le chiffrage',
+		validation: 'Vérification de la compatibilité avec PHP 8.5'
+	},
+	{
+		point: 'Fonctionnement de l’application',
+		impact: 'Charge de validation à intégrer au chiffrage',
+		validation: 'Validation fonctionnelle'
+	}
+] as const;
+
 export const franceCompetences = {
 	context: 'France Compétences',
 	title: 'Faire évoluer trois sites WordPress',
