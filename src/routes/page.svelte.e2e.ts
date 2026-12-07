@@ -105,7 +105,7 @@ test('ouvre la fiche DGAC et présente le développement et l’accompagnement',
 });
 
 test('expose des URL canoniques cohérentes avec le sitemap', async ({ page, request }) => {
-	const origin = 'https://carnet-architecture-antoine.pages.dev';
+	const origin = 'https://antoinegreuzard.fr';
 	const sitemap = await request.get('/sitemap.xml');
 	expect(sitemap.ok()).toBe(true);
 	const urls = Array.from(

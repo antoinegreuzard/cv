@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://carnet-architecture-antoine.pages.dev/
+      url: https://antoinegreuzard.fr/
     concurrency:
       group: cloudflare-pages-production
       cancel-in-progress: false
@@ -71,4 +71,6 @@ jobs:
           npm exec --yes --package=wrangler@4.171.1 -- wrangler pages deploy build \
             --project-name=carnet-architecture-antoine --branch=main --commit-hash="$GITHUB_SHA"
       - name: Vérifier le site public
-        run: curl --fail --silent --show-error --retry 3 --max-time 10 --output /dev/null https://carnet-architecture-antoine.pages.dev/
+        run: |
+          homepage="$(curl --fail --silent --show-error --retry 3 --max-time 10 https://antoinegreuzard.fr/)"
+          grep -Eq '<link rel="canonical" href="https://antoinegreuzard\.fr/" */?>' <<< "$homepage"

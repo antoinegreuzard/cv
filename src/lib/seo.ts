@@ -1,6 +1,6 @@
 import { profile } from './cv.js';
 
-export const siteOrigin = 'https://carnet-architecture-antoine.pages.dev';
+export const siteOrigin = 'https://antoinegreuzard.fr';
 export const siteName = 'Carnet d’architecture';
 
 export function canonicalUrl(path: string) {
