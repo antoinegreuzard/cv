@@ -32,7 +32,7 @@ La configuration générée se trouve dans `.specify/`. La spécification, le pl
 
 Après les tests sur `main`, GitHub Actions publie le dossier `build` testé par Playwright dans le projet Cloudflare Pages `carnet-architecture-antoine`. Le workflow téléverse directement les fichiers avec Wrangler. Il vérifie que le commit est toujours en tête de `main` avant la publication.
 
-Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Après chaque déploiement, le workflow vérifie que l’accueil répond sur ce domaine et déclare la bonne URL canonique.
+Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Après chaque déploiement, le workflow vérifie que l’accueil répond sur ce domaine et déclare la bonne URL canonique. Si Cloudflare soumet cette requête à un challenge, le workflow vérifie le commit et l’alias public du déploiement de production, puis contrôle l’URL canonique sur l’adresse propre à ce déploiement.
 
 Le domaine racine doit être associé au projet `carnet-architecture-antoine` dans **Domaines personnalisés**. Sa zone DNS doit être active sur le même compte Cloudflare. Avant de modifier les serveurs de noms chez IONOS, recopier et vérifier les enregistrements existants dans Cloudflare, en particulier ceux de la messagerie IONOS. [Configuration des domaines personnalisés dans Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Modification des serveurs de noms chez IONOS](https://www.ionos.fr/assistance/domaines/utiliser-ses-propres-serveurs-de-noms/utiliser-son-propre-serveur-de-noms-pour-un-domaine/).
 

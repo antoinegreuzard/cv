@@ -29,3 +29,4 @@
 - La navigation et le téléchargement du PDF fonctionnent sur ordinateur et sur un écran de 320 px.
 - Le build produit un fichier `build/index.html` et le PDF téléchargeable.
 - Le déploiement de production vérifie l’URL canonique déclarée par l’accueil servi sur `https://antoinegreuzard.fr/`.
+- Si Cloudflare soumet le runner à un challenge sur le domaine public, la vérification porte sur le déploiement Pages du commit courant associé à `https://antoinegreuzard.fr/`.
