@@ -146,7 +146,43 @@ export const franceCompetences = {
 	]
 } as const satisfies Mission;
 
-export const decisions = [edfAudit, franceCompetences] as const;
+export const dgac = {
+	context: 'DGAC · Avril 2024 – juillet 2025',
+	title: 'Faire évoluer des applications métier Symfony',
+	description:
+		'Chez CGI, j’ai développé et maintenu des applications PHP pour la Direction générale de l’aviation civile. Je concevais des API REST sous Symfony, échangeais directement avec le client et accompagnais un développeur en stage.',
+	path: '/missions/dgac-symfony',
+	role: 'Développeur PHP / Symfony',
+	diagramCaption: 'Mon rôle sur les applications métier',
+	approachTitle: 'Développement, suivi client et accompagnement',
+	contextDetail:
+		'La mission couvrait plusieurs applications publiques et internes. Elles s’appuyaient sur un framework propre à la DGAC. Il fallait faire évoluer ces applications et leurs API tout en prenant en charge la maintenance dans un environnement sécurisé.',
+	outcomeTitle: 'Entretenir les applications au quotidien',
+	outcome:
+		'J’intervenais aussi bien sur les nouvelles fonctionnalités que sur les incidents. Les échanges directs avec le client me permettaient de clarifier les demandes et d’estimer les évolutions, en parallèle du travail de développement sur les applications et leurs API.',
+	steps: [
+		{
+			title: 'Développer et maintenir',
+			summary: 'Applications PHP, API REST et résolution d’incidents',
+			detail:
+				'J’ai conçu et développé des API REST sous Symfony et intégré des fonctionnalités aux applications métier. J’assurais aussi la maintenance corrective et évolutive, avec des interventions sur les incidents et sur la qualité du code.'
+		},
+		{
+			title: 'Échanger directement avec le client',
+			summary: 'Réunions en autonomie et estimation des évolutions',
+			detail:
+				'Je menais les réunions client en autonomie. Ces échanges servaient à préciser les besoins et à estimer les travaux à partir du fonctionnement des applications existantes.'
+		},
+		{
+			title: 'Accompagner un développeur',
+			summary: 'Encadrement d’un développeur en stage',
+			detail:
+				'En parallèle de mes interventions sur les applications, j’ai encadré un développeur en stage au sein de la mission. Cet accompagnement faisait partie de mes responsabilités au même titre que le développement et le suivi client.'
+		}
+	]
+} as const satisfies Mission;
+
+export const decisions = [edfAudit, franceCompetences, dgac] as const;
 
 export const skills = [
 	{ area: 'Backend et CMS', tools: 'PHP 8, Symfony, Laravel, Doctrine, WordPress, Bedrock, Sage' },

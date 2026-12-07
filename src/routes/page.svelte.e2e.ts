@@ -72,6 +72,19 @@ test('ouvre la fiche France Compétences depuis les décisions techniques', asyn
 	await expect(page).toHaveURL(/\/#decisions$/);
 });
 
+test('ouvre la fiche DGAC et présente le développement et l’accompagnement', async ({ page }) => {
+	await page.goto('/#decisions');
+	await page.getByRole('link', { name: 'Faire évoluer des applications métier Symfony' }).click();
+	await expect(page).toHaveURL(/\/missions\/dgac-symfony\/$/);
+	await expect(
+		page.getByRole('heading', { name: 'Faire évoluer des applications métier Symfony' })
+	).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Accompagner un développeur' })).toBeVisible();
+	await expect(page.locator('.audit').getByRole('listitem')).toHaveCount(3);
+	await page.getByRole('link', { name: 'Retour aux décisions techniques' }).click();
+	await expect(page).toHaveURL(/\/#decisions$/);
+});
+
 test('télécharge le CV PDF', async ({ page, request }) => {
 	await page.goto('/');
 	const link = page.getByRole('link', { name: 'Télécharger mon CV' }).first();

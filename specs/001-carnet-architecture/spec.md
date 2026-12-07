@@ -5,6 +5,7 @@
 - En ouvrant l’accueil, le lecteur découvre l’audit EDF, le rôle de Lead Developer PHP d’Antoine Greuzard et les accès aux expériences et au CV.
 - Le lecteur peut suivre les trois étapes de l’audit dans le schéma, puis ouvrir une fiche dédiée qui précise la démarche et les livrables.
 - Depuis les décisions techniques, le lecteur peut ouvrir la fiche France Compétences et suivre le rôle de référent technique sur les trois sites WordPress, de l’analyse à la livraison.
+- Depuis les décisions techniques, le lecteur peut ouvrir la fiche DGAC et découvrir le travail sur les applications Symfony, les échanges avec le client et l’accompagnement d’un développeur.
 - Le lecteur peut parcourir les expériences, consulter deux cas issus de missions réelles et rejoindre les profils LinkedIn et GitHub.
 - Sur mobile, les liens vers les sections sont visibles dès l’accueil et la page se lit sur une colonne.
 - Les liens d’ancre défilent progressivement et signalent la section atteinte. Avec la réduction des animations activée, le déplacement est immédiat.
