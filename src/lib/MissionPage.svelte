@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import MissionDiagram from './MissionDiagram.svelte';
+	import PageMetadata from './PageMetadata.svelte';
 	import { profile, type Mission } from './cv.js';
 
 	const { mission }: { mission: Mission } = $props();
 </script>
 
-<svelte:head>
-	<title>{mission.title} · {mission.context} | {profile.name}</title>
-	<meta name="description" content={mission.description} />
-</svelte:head>
+<PageMetadata
+	title={`${mission.context.split(' · ')[0]} : ${mission.title} | ${profile.name}`}
+	description={mission.description}
+	path={mission.path}
+	kind="article"
+/>
 
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 

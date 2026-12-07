@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
+	import PageMetadata from '../lib/PageMetadata.svelte';
 	import {
 		decisions,
 		edfAudit,
@@ -16,13 +17,12 @@
 	];
 </script>
 
-<svelte:head>
-	<title>{profile.name} | {profile.role}</title>
-	<meta
-		name="description"
-		content="CV d’Antoine Greuzard, Lead Developer PHP à Lyon. Expériences, décisions techniques et compétences en Symfony, Laravel et WordPress."
-	/>
-</svelte:head>
+<PageMetadata
+	title={`${profile.name} | ${profile.role} à ${profile.location}`}
+	description="CV d’Antoine Greuzard, Lead Developer PHP à Lyon. Trois missions détaillées : audit PHP 8.5 chez EDF, WordPress pour France Compétences et Symfony à la DGAC."
+	path="/"
+	kind="profile"
+/>
 
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 
