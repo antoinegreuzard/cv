@@ -381,7 +381,7 @@ h3 {
 	}
 }
 
-.skills {
+.editorial-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: clamp(1.25rem, 3vw, 2.5rem);
@@ -390,7 +390,7 @@ h3 {
 	list-style: none;
 }
 
-.skill {
+.editorial-item {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
@@ -403,9 +403,24 @@ h3 {
 	}
 }
 
-.skill-client {
+.entry-client {
 	color: var(--brick);
 	font: 0.8rem/1.5 $mono;
+}
+
+.mission-feature {
+	padding: 1rem clamp(0.9rem, 2vw, 1.4rem);
+	border: 1px solid var(--grid);
+	border-top: 2px solid var(--brick);
+	background: #f3eee5;
+
+	h3 {
+		line-height: 1.2;
+	}
+
+	> p:last-child {
+		font-size: 0.9rem;
+	}
 }
 
 .contact {
@@ -499,7 +514,7 @@ h3 {
 
 	.entry,
 	.contact,
-	.skills {
+	.editorial-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 

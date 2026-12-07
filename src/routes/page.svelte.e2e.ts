@@ -17,6 +17,7 @@ test('présente le profil et les expériences sans débordement', async ({ page 
 
 test('accède aux décisions techniques depuis la navigation visible', async ({ page }) => {
 	await page.goto('/');
+	await expect(page.locator('.hero + #decisions + #experiences')).toHaveCount(1);
 	const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
 	await expect(navigation).toBeVisible();
 	await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');

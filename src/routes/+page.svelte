@@ -10,8 +10,8 @@
 	} from '../lib/cv.js';
 
 	const navigation = [
-		{ href: '#experiences', label: 'Expériences' },
 		{ href: '#decisions', label: 'Décisions techniques' },
+		{ href: '#experiences', label: 'Expériences' },
 		{ href: '#contact', label: 'Contact' }
 	];
 </script>
@@ -75,6 +75,21 @@
 			</figure>
 		</section>
 
+		<section class="chapter" id="decisions" aria-labelledby="titre-decisions">
+			<h2 id="titre-decisions">Décisions techniques</h2>
+			<ul class="editorial-grid" role="list">
+				{#each decisions as decision (decision.path)}
+					<li class="editorial-item mission-feature">
+						<p class="entry-client">{decision.context}</p>
+						<h3>
+							<a href={resolve(decision.path)}>{decision.title}</a>
+						</h3>
+						<p>{decision.description}</p>
+					</li>
+				{/each}
+			</ul>
+		</section>
+
 		<section class="chapter" id="experiences" aria-labelledby="titre-experiences">
 			<h2 id="titre-experiences">Expériences</h2>
 			<ol class="entries">
@@ -91,29 +106,12 @@
 			</ol>
 		</section>
 
-		<section class="chapter" id="decisions" aria-labelledby="titre-decisions">
-			<h2 id="titre-decisions">Décisions techniques</h2>
-			<ul class="entries">
-				{#each decisions as decision (decision.title)}
-					<li class="entry">
-						<p class="entry-note">{decision.context}</p>
-						<div class="entry-body">
-							<h3>
-								<a href={resolve(decision.path)}>{decision.title}</a>
-							</h3>
-							<p>{decision.description}</p>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		</section>
-
 		<section class="chapter" id="competences" aria-labelledby="titre-pratiques">
 			<h2 id="titre-pratiques">Compétences et pratiques</h2>
-			<ul class="skills" role="list">
+			<ul class="editorial-grid" role="list">
 				{#each missionSkills as skill (skill.path)}
-					<li class="skill">
-						<p class="skill-client">{skill.client}</p>
+					<li class="editorial-item">
+						<p class="entry-client">{skill.client}</p>
 						<h3>{skill.title}</h3>
 						<p>{skill.evidence}</p>
 						<a class="icon-link" href={resolve(skill.path)}>
