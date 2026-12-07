@@ -53,25 +53,26 @@
 				</div>
 			</div>
 
-			<table class="audit-grid">
-				<caption>Grille d’audit EDF <span>Synthèse</span></caption>
-				<thead>
-					<tr>
-						<th scope="col">Point à vérifier</th>
-						<th scope="col">Impact sur la migration</th>
-						<th scope="col">Validation prévue</th>
-					</tr>
-				</thead>
-				<tbody>
+			<figure class="audit-board">
+				<figcaption>Synthèse de l’audit EDF</figcaption>
+				<ul class="audit-board-list" role="list">
 					{#each edfAuditChecks as check (check.point)}
-						<tr>
-							<th scope="row">{check.point}</th>
-							<td>{check.impact}</td>
-							<td>{check.validation}</td>
-						</tr>
+						<li>
+							<h2>{check.point}</h2>
+							<dl>
+								<div>
+									<dt>Impact sur la migration</dt>
+									<dd>{check.impact}</dd>
+								</div>
+								<div>
+									<dt>Validation prévue</dt>
+									<dd>{check.validation}</dd>
+								</div>
+							</dl>
+						</li>
 					{/each}
-				</tbody>
-			</table>
+				</ul>
+			</figure>
 		</section>
 
 		<section class="chapter" id="experiences" aria-labelledby="titre-experiences">

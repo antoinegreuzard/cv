@@ -170,42 +170,64 @@ h3 {
 	grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
 }
 
-.audit-grid {
-	width: 100%;
-	table-layout: fixed;
-	border-collapse: collapse;
-	border-bottom: 1px solid var(--rule);
-	background: #f3eee5;
-	font-size: clamp(0.75rem, 1.1vw, 0.9rem);
-	line-height: 1.45;
+.audit-board {
+	figcaption {
+		margin-bottom: 0.75rem;
+		color: var(--muted);
+		font: 0.82rem/1.5 $mono;
+	}
+}
 
-	caption {
-		padding-bottom: 0.65rem;
-		border-bottom: 2px solid var(--brick);
-		font: 0.78rem/1.5 $mono;
-		text-align: left;
+.audit-board-list {
+	display: grid;
+	gap: 0.85rem;
+	margin: 0;
+	padding: clamp(0.75rem, 2vw, 1.35rem);
+	border: 1px solid var(--grid);
+	background-image:
+		linear-gradient(to right, var(--grid) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+	background-size: 1.25rem 1.25rem;
+	list-style: none;
 
-		span {
-			margin-inline-start: 0.55rem;
-			color: var(--muted);
-		}
+	li {
+		position: relative;
+		padding: 0.75rem clamp(0.7rem, 1.5vw, 1rem);
+		border: 1px solid var(--rule);
+		border-inline-start: 2px solid var(--brick);
+		background: var(--paper);
 	}
 
-	th,
-	td {
-		padding: 0.7rem clamp(0.3rem, 1vw, 0.85rem);
-		border-bottom: 1px solid var(--grid);
-		overflow-wrap: anywhere;
-		text-align: left;
-		vertical-align: top;
+	li:not(:last-child)::after {
+		position: absolute;
+		top: 100%;
+		left: 1rem;
+		height: calc(0.85rem + 2px);
+		border-left: 1px solid var(--brick);
+		content: '';
 	}
 
-	thead th {
+	h2 {
+		font-size: clamp(1.15rem, 2vw, 1.45rem);
+		letter-spacing: normal;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+		gap: 0.55rem 1rem;
+		margin: 0.5rem 0 0;
+	}
+
+	dt {
 		color: var(--brick);
+		font: 0.7rem/1.4 $mono;
 	}
 
-	tbody th {
-		font-weight: 600;
+	dd {
+		margin-top: 0.1rem;
+		font-size: 0.825rem;
+		line-height: 1.45;
 	}
 }
 
