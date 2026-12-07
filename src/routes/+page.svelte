@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
 	import MissionDiagram from '../lib/MissionDiagram.svelte';
-	import { decisions, edfAudit, experiences, profile, skills } from '../lib/cv.js';
+	import { decisions, edfAudit, experiences, missionSkills, profile } from '../lib/cv.js';
 
 	const navigation = [
 		{ href: '#experiences', label: 'Expériences' },
@@ -83,21 +83,20 @@
 			</ul>
 		</section>
 
-		<section class="chapter" aria-labelledby="titre-pratiques">
+		<section class="chapter" id="competences" aria-labelledby="titre-pratiques">
 			<h2 id="titre-pratiques">Compétences et pratiques</h2>
-			<p class="practices">
-				Je chiffre les évolutions, participe aux revues de code et documente les choix techniques.
-				J’ai aussi encadré un stagiaire sur la mission DGAC et animé des ateliers à Epitech Digital
-				School.
-			</p>
-			<dl class="skills">
-				{#each skills as skill (skill.area)}
-					<div>
-						<dt>{skill.area}</dt>
-						<dd>{skill.tools}</dd>
-					</div>
+			<ul class="skills" role="list">
+				{#each missionSkills as skill (skill.path)}
+					<li class="skill">
+						<p class="skill-client">{skill.client}</p>
+						<h3>{skill.title}</h3>
+						<p>{skill.evidence}</p>
+						<a class="icon-link" href={resolve(skill.path)}>
+							<span>Voir la mission {skill.client}</span><span aria-hidden="true">→</span>
+						</a>
+					</li>
 				{/each}
-			</dl>
+			</ul>
 		</section>
 	</main>
 

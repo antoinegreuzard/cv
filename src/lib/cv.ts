@@ -184,8 +184,26 @@ export const dgac = {
 
 export const decisions = [edfAudit, franceCompetences, dgac] as const;
 
-export const skills = [
-	{ area: 'Backend et CMS', tools: 'PHP 8, Symfony, Laravel, Doctrine, WordPress, Bedrock, Sage' },
-	{ area: 'Frontend', tools: 'JavaScript, TypeScript, React, Next.js, Vue.js, Vite, HTML et CSS' },
-	{ area: 'Données et livraison', tools: 'PostgreSQL, MySQL, MariaDB, Git, GitLab, Docker, CI/CD' }
+export const missionSkills = [
+	{
+		client: 'EDF',
+		title: 'Auditer et chiffrer une migration',
+		evidence:
+			'J’ai analysé le code et les dépendances, évalué les incompatibilités avec PHP 8.5 et estimé les adaptations, les tests de non-régression et la validation fonctionnelle.',
+		path: edfAudit.path
+	},
+	{
+		client: 'France Compétences',
+		title: 'Piloter des évolutions WordPress',
+		evidence:
+			'Référent technique sur trois sites, je précise les besoins, chiffre les évolutions et les suis jusqu’à la livraison. J’interviens sur les thèmes Sage et les gabarits Blade dans une architecture Bedrock.',
+		path: franceCompetences.path
+	},
+	{
+		client: 'DGAC',
+		title: 'Développer et accompagner',
+		evidence:
+			'J’ai conçu des API REST sous Symfony, maintenu les applications métier et mené les échanges client en autonomie. J’ai aussi encadré un développeur en stage.',
+		path: dgac.path
+	}
 ] as const;

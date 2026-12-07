@@ -359,31 +359,31 @@ h3 {
 	}
 }
 
-.practices {
-	max-width: 68ch;
-}
-
 .skills {
 	display: grid;
-	gap: 0;
-	margin: 1.25rem 0 0;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(1.25rem, 3vw, 2.5rem);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
 
-	div {
-		display: grid;
-		grid-template-columns: 12.5rem minmax(0, 1fr);
-		gap: 1rem;
-		padding-block: 0.7rem;
-		border-top: 1px solid var(--grid);
-	}
+.skill {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.6rem;
+	padding-top: 0.9rem;
+	border-top: 1px solid var(--rule);
 
-	dt {
-		font-weight: 600;
+	a {
+		margin-top: auto;
 	}
+}
 
-	dd {
-		max-width: 70ch;
-		color: var(--muted);
-	}
+.skill-client {
+	color: var(--brick);
+	font: 0.8rem/1.5 $mono;
 }
 
 .contact {
@@ -481,8 +481,12 @@ h3 {
 
 	.entry,
 	.contact,
-	.skills div {
+	.skills {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.entry,
+	.contact {
 		gap: 0.3rem;
 	}
 
