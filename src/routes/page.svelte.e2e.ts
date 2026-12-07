@@ -56,6 +56,22 @@ test('ouvre la fiche EDF et revient aux décisions techniques', async ({ page })
 	await expect(page.getByRole('heading', { name: 'Décisions techniques' })).toBeInViewport();
 });
 
+test('ouvre la fiche France Compétences depuis les décisions techniques', async ({ page }) => {
+	await page.goto('/#decisions');
+	await page.getByRole('link', { name: 'Faire évoluer trois sites WordPress' }).click();
+	await expect(page).toHaveURL(/\/missions\/france-competences-wordpress\/$/);
+	await expect(
+		page.getByRole('heading', { name: 'Faire évoluer trois sites WordPress' })
+	).toBeVisible();
+	await expect(page.getByText('Référent technique · CGI')).toBeVisible();
+	await expect(page.locator('.audit').getByRole('listitem')).toHaveCount(3);
+	await expect(
+		page.getByRole('heading', { name: 'Comment j’interviens dans le code' })
+	).toBeVisible();
+	await page.getByRole('link', { name: 'Retour aux décisions techniques' }).click();
+	await expect(page).toHaveURL(/\/#decisions$/);
+});
+
 test('télécharge le CV PDF', async ({ page, request }) => {
 	await page.goto('/');
 	const link = page.getByRole('link', { name: 'Télécharger mon CV' }).first();

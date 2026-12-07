@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
-	import AuditDiagram from '../lib/AuditDiagram.svelte';
+	import MissionDiagram from '../lib/MissionDiagram.svelte';
 	import { decisions, edfAudit, experiences, profile, skills } from '../lib/cv.js';
 
 	const navigation = [
@@ -38,16 +38,16 @@
 				<p class="intro">{edfAudit.description}</p>
 				<p class="byline"><strong>{profile.name}</strong> <span>{profile.role}</span></p>
 				<div class="hero-links">
-					<a class="case-link" href={resolve(edfAudit.path)}>
-						Lire la fiche EDF <span aria-hidden="true">↗</span>
+					<a class="icon-link case-link" href={resolve(edfAudit.path)}>
+						<span>Lire la fiche EDF</span><span aria-hidden="true">→</span>
 					</a>
-					<a href={asset('antoine-greuzard-cv.pdf')} download>
-						Télécharger mon CV <span aria-hidden="true">↓</span>
+					<a class="icon-link" href={asset('antoine-greuzard-cv.pdf')} download>
+						<span>Télécharger mon CV</span><span aria-hidden="true">↓</span>
 					</a>
 				</div>
 			</div>
 
-			<AuditDiagram />
+			<MissionDiagram mission={edfAudit} />
 		</section>
 
 		<section class="chapter" id="experiences" aria-labelledby="titre-experiences">
@@ -74,11 +74,7 @@
 						<p class="entry-note">{decision.context}</p>
 						<div class="entry-body">
 							<h3>
-								{#if 'path' in decision}
-									<a href={resolve(decision.path)}>{decision.title}</a>
-								{:else}
-									{decision.title}
-								{/if}
+								<a href={resolve(decision.path)}>{decision.title}</a>
 							</h3>
 							<p>{decision.description}</p>
 						</div>
@@ -105,16 +101,24 @@
 		</section>
 	</main>
 
-	<footer class="chapter" id="contact">
-		<div>
+	<footer class="chapter contact" id="contact">
+		<div class="contact-intro">
 			<h2>Contact</h2>
 			<p>{profile.location}</p>
-			<div class="contact-links">
-				<a href="https://www.linkedin.com/in/antoine-greuzard/">LinkedIn</a>
-				<a href="https://github.com/antoinegreuzard">GitHub</a>
-				<a href={asset('antoine-greuzard-cv.pdf')} download>Télécharger mon CV</a>
-			</div>
 		</div>
-		<a class="back-to-top" href="#accueil">Haut de page <span aria-hidden="true">↑</span></a>
+		<div class="contact-actions">
+			<a class="icon-link contact-primary" href="https://www.linkedin.com/in/antoine-greuzard/">
+				<span>Me contacter sur LinkedIn</span><span aria-hidden="true">↗</span>
+			</a>
+			<a class="icon-link" href="https://github.com/antoinegreuzard">
+				<span>Voir mon GitHub</span><span aria-hidden="true">↗</span>
+			</a>
+			<a class="icon-link" href={asset('antoine-greuzard-cv.pdf')} download>
+				<span>Télécharger mon CV</span><span aria-hidden="true">↓</span>
+			</a>
+		</div>
+		<a class="icon-link back-to-top" href="#accueil">
+			<span>Haut de page</span><span aria-hidden="true">↑</span>
+		</a>
 	</footer>
 </div>
