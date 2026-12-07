@@ -104,6 +104,38 @@ test('ouvre la fiche DGAC et présente le développement et l’accompagnement',
 	await expect(page).toHaveURL(/\/#decisions$/);
 });
 
+test('expose des URL canoniques cohérentes avec le sitemap', async ({ page, request }) => {
+	const origin = 'https://carnet-architecture-antoine.pages.dev';
+	const sitemap = await request.get('/sitemap.xml');
+	expect(sitemap.ok()).toBe(true);
+	const urls = Array.from(
+		(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g),
+		(match) => match[1]
+	);
+	expect(urls).toEqual([
+		origin + '/',
+		origin + '/missions/edf-migration-php-85/',
+		origin + '/missions/france-competences-wordpress/',
+		origin + '/missions/dgac-symfony/'
+	]);
+
+	for (const url of urls) {
+		const path = new URL(url).pathname;
+		await page.goto(path);
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+		const structuredData: unknown = JSON.parse(
+			(await page.locator('script[type="application/ld+json"]').textContent()) ?? ''
+		);
+		expect(structuredData).toMatchObject({
+			'@type': path === '/' ? 'ProfilePage' : 'Article',
+			url
+		});
+	}
+
+	const robots = await request.get('/robots.txt');
+	expect(await robots.text()).toContain(`Sitemap: ${origin}/sitemap.xml`);
+});
+
 test('télécharge le CV PDF', async ({ page, request }) => {
 	await page.goto('/');
 	const link = page.getByRole('link', { name: 'Télécharger mon CV' }).first();
