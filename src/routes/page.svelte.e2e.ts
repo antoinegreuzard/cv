@@ -12,17 +12,28 @@ test('présente le profil et les expériences sans débordement', async ({ page 
 	);
 });
 
-test('accède aux décisions techniques depuis la navigation', async ({ page, isMobile }) => {
+test('accède aux décisions techniques depuis la navigation visible', async ({ page }) => {
 	await page.goto('/');
-	if (isMobile) {
-		await page.getByText('Menu', { exact: true }).click();
-	}
-	await page.getByRole('link', { name: 'Décisions techniques' }).click();
+	const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
+	await expect(navigation).toBeVisible();
+	await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
+	await navigation.getByRole('link', { name: 'Décisions techniques' }).click();
 	await expect(page).toHaveURL(/#decisions$/);
 	await expect(page.getByRole('heading', { name: 'Décisions techniques' })).toBeInViewport();
 	await expect(
 		page.getByRole('heading', { name: 'Préparer une migration vers PHP 8.5' })
 	).toBeVisible();
+});
+
+test('rejoint les ancres sans animation quand le mouvement est réduit', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/#contact');
+	await expect(page.getByRole('heading', { name: 'Contact' })).toBeInViewport();
+	await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+	await expect(page.locator('#contact')).toHaveCSS('animation-name', 'none');
+	await page.getByRole('link', { name: 'Haut de page' }).click();
+	await expect(page).toHaveURL(/#accueil$/);
+	await expect(page.getByRole('heading', { name: 'Antoine Greuzard', level: 1 })).toBeInViewport();
 });
 
 test('télécharge le CV PDF', async ({ page, request }) => {

@@ -4,7 +4,8 @@
 
 - En ouvrant l’accueil, le lecteur voit le nom d’Antoine Greuzard, son rôle de Lead Developer PHP et les accès aux expériences et au CV.
 - Le lecteur peut parcourir les expériences, consulter deux cas issus de missions réelles et rejoindre les profils LinkedIn et GitHub.
-- Sur mobile, le menu donne accès aux mêmes sections et la page se lit sur une colonne.
+- Sur mobile, les liens vers les sections sont visibles dès l’accueil et la page se lit sur une colonne.
+- Les liens d’ancre défilent progressivement et signalent la section atteinte. Avec la réduction des animations activée, le déplacement est immédiat.
 
 ## Exigences
 

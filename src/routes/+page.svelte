@@ -25,33 +25,26 @@
 
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 
-<div class="page">
+<div class="page" id="accueil" tabindex="-1">
 	<header class="masthead">
 		<a class="wordmark" href={resolve('/')}>Carnet d’architecture</a>
-		<nav aria-label="Navigation principale" class="desktop-nav">
+		<nav aria-label="Navigation principale" class="main-nav">
 			{#each navigation as item (item.href)}
 				<a href={item.href}>{item.label}</a>
 			{/each}
 		</nav>
 	</header>
 
-	<details class="mobile-nav">
-		<summary>Menu</summary>
-		<nav aria-label="Navigation mobile">
-			{#each navigation as item (item.href)}
-				<a href={item.href}>{item.label}</a>
-			{/each}
-		</nav>
-	</details>
-
-	<main id="contenu">
+	<main id="contenu" tabindex="-1">
 		<section class="hero" aria-labelledby="titre">
 			<div>
 				<h1 id="titre">{profile.name}</h1>
 				<p class="role">{profile.role}</p>
 				<p class="intro">{profile.intro}</p>
 				<div class="hero-links">
-					<a class="accent" href="#experiences">Voir mes expériences</a>
+					<a class="primary-link" href="#experiences">
+						Voir mes expériences <span aria-hidden="true">↓</span>
+					</a>
 					<a href={asset('antoine-greuzard-cv.pdf')} download>
 						Télécharger mon CV <span aria-hidden="true">↓</span>
 					</a>
@@ -65,7 +58,9 @@
 					<div class="audit-result">Cible PHP 8.5</div>
 					<p class="audit-note">Vérifier la compatibilité des dépendances</p>
 				</div>
-				<figcaption>Audit de migration · EDF, oct. 2026</figcaption>
+				<figcaption>
+					<a href="#decisions">Audit de migration · EDF, oct. 2026</a>
+				</figcaption>
 			</figure>
 		</section>
 
@@ -119,12 +114,15 @@
 	</main>
 
 	<footer class="chapter" id="contact">
-		<h2>Contact</h2>
-		<p>{profile.location}</p>
-		<div class="contact-links">
-			<a href="https://www.linkedin.com/in/antoine-greuzard/">LinkedIn</a>
-			<a href="https://github.com/antoinegreuzard">GitHub</a>
-			<a href={asset('antoine-greuzard-cv.pdf')} download>Télécharger mon CV</a>
+		<div>
+			<h2>Contact</h2>
+			<p>{profile.location}</p>
+			<div class="contact-links">
+				<a href="https://www.linkedin.com/in/antoine-greuzard/">LinkedIn</a>
+				<a href="https://github.com/antoinegreuzard">GitHub</a>
+				<a href={asset('antoine-greuzard-cv.pdf')} download>Télécharger mon CV</a>
+			</div>
 		</div>
+		<a class="back-to-top" href="#accueil">Haut de page <span aria-hidden="true">↑</span></a>
 	</footer>
 </div>
