@@ -184,18 +184,24 @@ h3 {
 	}
 }
 
-.hero-links,
-.contact-links {
+.hero-links {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.55rem 1.65rem;
 	margin-top: 1.6rem;
+}
 
-	a {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 2.75rem;
+.icon-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.22em;
+	min-height: 2.75rem;
+	text-decoration: none;
+
+	span:not([aria-hidden]) {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.24em;
 	}
 }
 
@@ -204,7 +210,10 @@ h3 {
 	background: var(--brick);
 	color: var(--paper);
 	font-weight: 600;
-	text-decoration: none;
+
+	span:not([aria-hidden]) {
+		text-decoration: none;
+	}
 
 	&:hover {
 		background: var(--ink);
@@ -377,27 +386,43 @@ h3 {
 	}
 }
 
-.contact-links {
-	margin-top: 0.5rem;
-}
-
-#contact {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: end;
-	justify-content: space-between;
-	gap: 1rem 2rem;
+.contact {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	column-gap: clamp(1.5rem, 5vw, 4rem);
+	row-gap: 1rem;
+	padding-inline: clamp(1rem, 3vw, 2rem);
+	background: #f3eee5;
 
 	h2 {
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.45rem;
 	}
 }
 
+.contact-intro p {
+	color: var(--muted);
+}
+
+.contact-actions {
+	display: grid;
+	align-content: start;
+
+	a {
+		padding-block: 0.45rem;
+		border-bottom: 1px solid var(--rule);
+	}
+}
+
+.contact-primary {
+	color: var(--brick);
+	font-weight: 600;
+}
+
 .back-to-top {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	min-height: 2.75rem;
+	grid-column: 1 / -1;
+	justify-self: end;
+	color: var(--muted);
+	font-size: 0.85rem;
 }
 
 @media (max-width: $mobile) {
@@ -455,6 +480,7 @@ h3 {
 	}
 
 	.entry,
+	.contact,
 	.skills div {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.3rem;

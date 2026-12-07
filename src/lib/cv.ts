@@ -5,6 +5,20 @@ interface Experience {
 	summary: string;
 }
 
+export interface Mission {
+	context: string;
+	title: string;
+	description: string;
+	role: string;
+	diagramCaption: string;
+	approachTitle: string;
+	contextDetail: string;
+	outcomeTitle: string;
+	outcome: string;
+	steps: readonly { title: string; summary: string; detail: string }[];
+	path: string;
+}
+
 export const profile = {
 	name: 'Antoine Greuzard',
 	role: 'Lead Developer PHP',
@@ -66,6 +80,14 @@ export const edfAudit = {
 	description:
 		'En tant que Lead Developer PHP chez CGI, j’ai audité une application pour EDF. J’ai analysé le code et les dépendances, puis établi une stratégie de migration et un chiffrage en jours-homme.',
 	path: '/missions/edf-migration-php-85',
+	role: 'Lead Developer PHP',
+	diagramCaption: 'Mon rôle dans l’audit',
+	approachTitle: 'Comment j’ai mené l’audit',
+	contextDetail:
+		'EDF souhaitait évaluer la faisabilité du passage d’une application à PHP 8.5. Mon rôle était de déterminer ce que la mise à niveau impliquerait pour le code existant, les dépendances et la validation de l’application.',
+	outcomeTitle: 'Ce que j’ai livré',
+	outcome:
+		'Une étude de faisabilité, une stratégie de migration et une estimation détaillée de la charge. Le chiffrage donnait une place aux travaux sur le code et aux vérifications qui devaient suivre, des tests de non-régression à la validation fonctionnelle.',
 	steps: [
 		{
 			title: 'Analyser l’existant',
@@ -86,17 +108,45 @@ export const edfAudit = {
 				'J’ai défini une stratégie de migration et estimé la charge en jours-homme. Le chiffrage couvrait le développement, les adaptations techniques, les tests de non-régression, la validation fonctionnelle et les marges liées aux risques.'
 		}
 	]
-} as const;
+} as const satisfies Mission;
 
-export const decisions = [
-	edfAudit,
-	{
-		context: 'France Compétences',
-		title: 'Faire évoluer trois sites WordPress',
-		description:
-			'Comme référent technique, je transforme les demandes en évolutions chiffrées et je les suis jusqu’à la livraison. J’interviens sur une architecture Bedrock avec des thèmes Sage et des gabarits Blade.'
-	}
-] as const;
+export const franceCompetences = {
+	context: 'France Compétences',
+	title: 'Faire évoluer trois sites WordPress',
+	description:
+		'Chez CGI, je suis référent technique pour la maintenance et les évolutions de trois sites institutionnels de France Compétences. J’analyse les demandes, je les chiffre et je les suis jusqu’à la livraison.',
+	path: '/missions/france-competences-wordpress',
+	role: 'Référent technique',
+	diagramCaption: 'Mon rôle sur les trois sites',
+	approachTitle: 'De la demande à la livraison',
+	contextDetail:
+		'La mission porte sur la maintenance et l’évolution de trois sites institutionnels. Comme référent technique, je prends en charge l’analyse et le chiffrage des demandes, puis le suivi des évolutions jusqu’à leur livraison.',
+	outcomeTitle: 'Comment j’interviens dans le code',
+	outcome:
+		'J’interviens sur des installations WordPress structurées avec Bedrock. Les thèmes personnalisés s’appuient sur Sage et des gabarits Blade. Je travaille aussi sur l’intégration responsive, les fonctionnalités JavaScript et l’amélioration continue de l’environnement avec Git, Docker et la CI/CD.',
+	steps: [
+		{
+			title: 'Analyser les besoins',
+			summary: 'Demande, site concerné et périmètre',
+			detail:
+				'Je pars de la demande et du fonctionnement du site concerné. Mon travail consiste à préciser ce qui doit évoluer et à identifier les parties du site sur lesquelles intervenir.'
+		},
+		{
+			title: 'Chiffrer les évolutions',
+			summary: 'Travaux à prévoir et estimation de la charge',
+			detail:
+				'J’évalue les travaux nécessaires pour traduire le besoin en une évolution chiffrée, qu’il s’agisse d’adapter un gabarit, de reprendre une interface ou d’ajouter une fonctionnalité.'
+		},
+		{
+			title: 'Suivre jusqu’à la livraison',
+			summary: 'Développement, intégration et suivi',
+			detail:
+				'Je développe et maintiens les thèmes personnalisés, j’intègre des interfaces adaptées aux différentes tailles d’écran et je réalise des fonctionnalités en JavaScript. Je suis les évolutions jusqu’à leur livraison.'
+		}
+	]
+} as const satisfies Mission;
+
+export const decisions = [edfAudit, franceCompetences] as const;
 
 export const skills = [
 	{ area: 'Backend et CMS', tools: 'PHP 8, Symfony, Laravel, Doctrine, WordPress, Bedrock, Sage' },
