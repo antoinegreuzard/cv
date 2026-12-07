@@ -40,33 +40,35 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://carnet-architecture-antoine.pages.dev/
     concurrency:
       group: cloudflare-pages-production
       cancel-in-progress: false
     steps:
       - name: Vérifier le commit courant de main
-        id: revision
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-          if [ "$main_sha" = "$GITHUB_SHA" ]; then
-            echo "current=true" >> "$GITHUB_OUTPUT"
+          if [ "$main_sha" != "$GITHUB_SHA" ]; then
+            echo "::error::Ce commit ne correspond plus à la tête de main."
+            exit 1
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: steps.revision.outputs.current == 'true'
         with:
           name: cloudflare-pages-build
           path: build
       - uses: actions/setup-node@v6
-        if: steps.revision.outputs.current == 'true'
         with:
           node-version: 24
       - name: Déployer le build testé
-        if: steps.revision.outputs.current == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npm exec --yes --package=wrangler@4.171.1 -- wrangler pages deploy build \
             --project-name=carnet-architecture-antoine --branch=main --commit-hash="$GITHUB_SHA"
+      - name: Vérifier le site public
+        run: curl --fail --silent --show-error --retry 3 --max-time 10 --output /dev/null https://carnet-architecture-antoine.pages.dev/

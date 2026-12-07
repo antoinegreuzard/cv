@@ -32,6 +32,8 @@ La configuration générée se trouve dans `.specify/`. La spécification, le pl
 
 Après les tests sur `main`, GitHub Actions publie le dossier `build` testé par Playwright dans le projet Cloudflare Pages `carnet-architecture-antoine`. Le workflow téléverse directement les fichiers avec Wrangler. Il vérifie que le commit est toujours en tête de `main` avant la publication.
 
-Le dépôt GitHub utilise la variable Actions `CLOUDFLARE_ACCOUNT_ID` et le secret Actions `CLOUDFLARE_API_TOKEN`. Le jeton doit avoir la permission **Cloudflare Pages · Edit** sur le compte du projet. Pour relancer les vérifications et la publication du commit courant, exécuter manuellement le workflow **Tests et déploiement** sur `main`.
+Les publications sont enregistrées dans l’environnement GitHub `production`, réservé à la branche `main`. Cet environnement utilise la variable Actions `CLOUDFLARE_ACCOUNT_ID` et le secret Actions `CLOUDFLARE_API_TOKEN`. Le jeton doit avoir la permission **Cloudflare Pages · Edit** sur le compte du projet.
+
+Pour retrouver le commit publié et le lien du site, consulter l’[historique des déploiements](https://github.com/antoinegreuzard/cv/deployments). Pour relancer les vérifications et la publication du commit courant, exécuter le workflow **Tests et déploiement** sur `main`.
 
 Pour servir localement le résultat du build, lancer `npm run build` puis `npm run preview`.
