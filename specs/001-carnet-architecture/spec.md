@@ -21,6 +21,7 @@
 - Reprendre la V2 avec le fond ivoire, les titres droits, les liens soulignés et le schéma annoté.
 - Croiser le CV fourni et LinkedIn pour présenter le parcours. Utiliser une version distribuable du PDF.
 - Générer un site statique avec SvelteKit, TypeScript et Sass pour Cloudflare Pages Free.
+- Publier automatiquement le site sur Cloudflare Pages à chaque push sur `main` via l’intégration Git.
 - Conserver le plan et les tâches dans Spec Kit et les vérifications dans GitHub Actions.
 
 ## Critères d’acceptation
@@ -28,5 +29,5 @@
 - Le titre, les expériences, les décisions et les liens de contact sont présents dans le HTML généré.
 - La navigation et le téléchargement du PDF fonctionnent sur ordinateur et sur un écran de 320 px.
 - Le build produit un fichier `build/index.html` et le PDF téléchargeable.
-- Le déploiement de production vérifie l’URL canonique déclarée par l’accueil servi sur `https://antoinegreuzard.fr/`.
-- Si Cloudflare soumet le runner à un challenge sur le domaine public, la vérification porte sur le déploiement Pages du commit courant associé à `https://antoinegreuzard.fr/`.
+- Cloudflare Pages génère le dossier `build` et affiche le commit publié en production dans l’historique des déploiements.
+- L’accueil servi sur `https://antoinegreuzard.fr/` déclare cette adresse comme URL canonique.

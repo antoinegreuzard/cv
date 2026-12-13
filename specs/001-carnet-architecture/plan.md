@@ -4,4 +4,6 @@ Une route pré-rendue regroupe le parcours et les coordonnées publiques. Les do
 
 Les styles Sass et les polices locales transposent la V2 sur ordinateur et mobile. Le PDF fourni est préparé pour téléchargement avec les coordonnées privées retirées.
 
-Le build statique est vérifié avec Svelte Check, ESLint, Prettier, Vitest et Playwright. GitHub Actions reproduit la validation sur les changements du dépôt.
+Le build statique est vérifié avec Svelte Check, ESLint, Prettier, Vitest et Playwright. Playwright vérifie notamment les URL canoniques générées. GitHub Actions reproduit la validation sur les changements du dépôt.
+
+Cloudflare Pages suit la branche `main` du dépôt GitHub. À chaque push, son système de build v3 utilise la version de Node.js de `.node-version`, exécute `npm run build` à la racine du dépôt et publie le dossier `build` sur le domaine du site.

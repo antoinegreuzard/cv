@@ -30,14 +30,19 @@ La configuration générée se trouve dans `.specify/`. La spécification, le pl
 
 ## Cloudflare Pages Free
 
-Après les tests sur `main`, GitHub Actions publie le dossier `build` testé par Playwright dans le projet Cloudflare Pages `carnet-architecture-antoine`. Le workflow téléverse directement les fichiers avec Wrangler. Il vérifie que le commit est toujours en tête de `main` avant la publication.
+Le projet Cloudflare Pages `carnet-architecture-antoine` est associé au dépôt `antoinegreuzard/cv`. À chaque push sur `main`, Cloudflare génère et publie le site. GitHub Actions exécute ses vérifications en parallèle. Si le build Cloudflare réussit, le site peut être publié avant la fin des tests. Les aperçus de pull request peuvent rester activés indépendamment. [Intégration Git de Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/git-integration/)
 
-Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Après chaque déploiement, le workflow vérifie que l’accueil répond sur ce domaine et déclare la bonne URL canonique. Si Cloudflare soumet cette requête à un challenge, le workflow vérifie le commit et l’alias public du déploiement de production, puis contrôle l’URL canonique sur l’adresse propre à ce déploiement.
+| Réglage Cloudflare Pages                | Valeur          |
+| --------------------------------------- | --------------- |
+| Build command                           | `npm run build` |
+| Build output                            | `build`         |
+| Root directory                          | Vide            |
+| Production branch                       | `main`          |
+| Automatic production branch deployments | Activés         |
+| Build system version                    | Version 3       |
 
-Le domaine racine doit être associé au projet `carnet-architecture-antoine` dans **Domaines personnalisés**. Sa zone DNS doit être active sur le même compte Cloudflare. Avant de modifier les serveurs de noms chez IONOS, recopier et vérifier les enregistrements existants dans Cloudflare, en particulier ceux de la messagerie IONOS. [Configuration des domaines personnalisés dans Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Modification des serveurs de noms chez IONOS](https://www.ionos.fr/assistance/domaines/utiliser-ses-propres-serveurs-de-noms/utiliser-son-propre-serveur-de-noms-pour-un-domaine/).
+Le système de build Cloudflare utilise la version de Node.js définie dans `.node-version`, comme GitHub Actions. L’onglet **Deployments** du projet Pages affiche les commits publiés et les journaux de build. [Image de build Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-image/)
 
-Les publications sont enregistrées dans l’environnement GitHub `production`, réservé à la branche `main`. Cet environnement utilise la variable Actions `CLOUDFLARE_ACCOUNT_ID` et le secret Actions `CLOUDFLARE_API_TOKEN`. Le jeton doit avoir la permission **Cloudflare Pages · Edit** sur le compte du projet.
-
-Pour retrouver le commit publié et le lien du site, consulter l’[historique des déploiements](https://github.com/antoinegreuzard/cv/deployments). Pour relancer les vérifications et la publication du commit courant, exécuter le workflow **Tests et déploiement** sur `main`.
+Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Le domaine racine doit être associé au projet `carnet-architecture-antoine` dans **Domaines personnalisés**. Sa zone DNS doit être active sur le même compte Cloudflare. Avant de modifier les serveurs de noms chez IONOS, recopier et vérifier les enregistrements existants dans Cloudflare, en particulier ceux de la messagerie IONOS. [Configuration des domaines personnalisés dans Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Modification des serveurs de noms chez IONOS](https://www.ionos.fr/assistance/domaines/utiliser-ses-propres-serveurs-de-noms/utiliser-son-propre-serveur-de-noms-pour-un-domaine/).
 
 Pour servir localement le résultat du build, lancer `npm run build` puis `npm run preview`.

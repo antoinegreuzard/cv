@@ -155,9 +155,9 @@
 				<div class="entry">
 					<dt class="entry-note">Déploiement</dt>
 					<dd class="entry-body">
-						Je génère le site avec <code>npm run build</code>, puis je téléverse les fichiers du
-						dossier <code>build</code> sur l’offre gratuite de Cloudflare Pages. Cloudflare sert directement
-						ces fichiers sur l’adresse du Carnet.
+						À chaque mise à jour de la branche <code>main</code> sur GitHub, Cloudflare Pages génère
+						le site avec <code>npm run build</code> et publie le dossier <code>build</code> sur l’adresse
+						du Carnet.
 					</dd>
 				</div>
 			</dl>
