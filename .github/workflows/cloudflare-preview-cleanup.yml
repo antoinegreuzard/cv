@@ -133,8 +133,8 @@ jobs:
             }
 
             const branch = pr.head.ref;
-            // Cloudflare Pages limits branch aliases to 28 characters.
-            const slug = ref => ref.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+            // Cloudflare Pages replaces each non-alphanumeric character and limits aliases to 28 characters.
+            const slug = ref => ref.toLowerCase().replace(/[^a-z0-9]/g, '-')
               .replace(/^-|-$/g, '').slice(0, 28).replace(/-$/, '');
             const alias = `https://${slug(branch)}.${project}.pages.dev`;
 
