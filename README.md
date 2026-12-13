@@ -20,9 +20,14 @@ npx playwright install chromium
 npm run check
 npm run lint
 npm test
+npm audit --audit-level=high
 ```
 
-`npm run format` applique Prettier. Les tests Playwright couvrent la navigation et le téléchargement sur ordinateur et mobile, en servant le build de production. GitHub Actions exécute ces vérifications à chaque push sur `main` et dans les pull requests vers `main`.
+`npm run format` applique Prettier. `npm test` lance Vitest, les tests des workflows Cloudflare avec des réponses GitHub et Cloudflare simulées, puis Playwright sur le build de production en Chromium ordinateur et mobile. Les scénarios Playwright couvrent les parcours existants, les réponses HTTP et les ressources du build, les budgets de chargement, l’accès aux seuls fichiers publics, les liens externes en HTTPS, les contrôles axe-core et la navigation au clavier.
+
+Les budgets de premier chargement fixent par page des plafonds de 128 Kio au total, 20 Kio de HTML, 100 Kio de polices et huit requêtes. Les tailles sont mesurées après décompression pour obtenir des seuils reproductibles en CI.
+
+GitHub Actions exécute le contrôle des types, le lint et toutes les suites à chaque push sur `main` et dans les pull requests vers `main`. L’audit npm fait échouer la CI à partir d’une vulnérabilité de sévérité élevée. [Audit npm](https://docs.npmjs.com/cli/v11/commands/npm-audit/)
 
 ## Spec Kit
 

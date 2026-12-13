@@ -40,5 +40,10 @@ export default defineConfig(
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}
+	},
+	{
+		// Les scripts lus depuis les workflows utilisent les objets dynamiques de github-script.
+		...ts.configs.disableTypeChecked,
+		files: ['tests/cloudflare-workflows.test.mjs']
 	}
 );

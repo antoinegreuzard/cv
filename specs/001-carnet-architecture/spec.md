@@ -31,6 +31,8 @@
 - Le titre, les expériences, les décisions et les liens de contact sont présents dans le HTML généré.
 - La navigation et le téléchargement du PDF fonctionnent sur ordinateur et sur un écran de 320 px.
 - Le build produit un fichier `build/index.html` et le PDF téléchargeable.
+- La CI couvre les réponses HTTP du build, les budgets de chargement, la sécurité des ressources et liens publics, ainsi que l’usage au clavier et les règles d’accessibilité vérifiables par axe-core.
+- La CI audite les dépendances npm et simule les réponses GitHub et Cloudflare pour vérifier le suivi et le nettoyage des déploiements.
 - Cloudflare Pages génère le dossier `build` et affiche le commit publié en production dans l’historique des déploiements.
 - Le déploiement GitHub de production affiche le SHA publié par Cloudflare Pages et donne accès au site ainsi qu’aux journaux Cloudflare.
 - Après les tests d’une pull request ouverte, son aperçu Cloudflare confirmé figure dans l’environnement GitHub `preview-pr-<numéro>` avec le SHA publié, l’URL de cet aperçu et les journaux Cloudflare.

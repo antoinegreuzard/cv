@@ -22,7 +22,10 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - name: Auditer les dépendances npm
+        run: npm audit --audit-level=high
       - run: npm run check
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - name: Exécuter les suites de tests
+        run: npm test

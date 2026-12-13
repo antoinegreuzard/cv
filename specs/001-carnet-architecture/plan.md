@@ -6,6 +6,10 @@ Les styles Sass et les polices locales transposent la V2 sur ordinateur et mobil
 
 Le build statique est vérifié avec Svelte Check, ESLint, Prettier, Vitest et Playwright. Playwright vérifie notamment les URL canoniques générées. GitHub Actions reproduit la validation sur les changements du dépôt.
 
+Playwright teste aussi les réponses du build, les ressources chargées, les budgets de poids, la navigation au clavier et les règles WCAG vérifiables par axe-core. Les tests de sécurité vérifient la publication des seuls fichiers publics et les liens externes en HTTPS. GitHub Actions audite les dépendances npm et signale les vulnérabilités de sévérité élevée ou critique par un échec du job.
+
+Les scripts de suivi et de nettoyage Cloudflare exécutés par GitHub Actions sont testés avec des réponses d’API simulées. Les scénarios vérifient la sélection du commit et de l’aperçu, la déduplication et la reprise de la synchronisation après une suppression.
+
 Cloudflare Pages suit la branche `main` du dépôt GitHub. À chaque push, son système de build v3 utilise la version de Node.js de `.node-version`, exécute `npm run build` à la racine du dépôt et publie le dossier `build` sur le domaine du site.
 
 Le workflow **Suivi Cloudflare Pages** attend le résultat du contrôle Cloudflare pour le commit poussé sur `main`. Après confirmation de la publication, il enregistre le déploiement de production dans GitHub avec le jeton Actions fourni par GitHub.
