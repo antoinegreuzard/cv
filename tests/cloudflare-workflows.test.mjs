@@ -278,6 +278,8 @@ function cloudflarePreview(number, overrides = {}) {
 		id: uuid(number),
 		environment: 'preview',
 		created_on: completedAt,
+		latest_stage: { name: 'deploy', status: 'success', ended_on: completedAt },
+		is_skipped: false,
 		aliases: [],
 		deployment_trigger: { type: 'github:push', metadata: { branch, commit_hash: headSha } },
 		...overrides
@@ -287,6 +289,7 @@ function cloudflarePreview(number, overrides = {}) {
 function githubPreview(id, overrides = {}) {
 	return {
 		id: 100 + Number(id.slice(0, 8)),
+		sha: headSha,
 		environment: 'preview-pr-16',
 		task: 'deploy:cloudflare-pages',
 		production_environment: false,
@@ -298,19 +301,34 @@ function githubPreview(id, overrides = {}) {
 
 function cleanupScenario({
 	cloudflarePreviews,
-	records,
+	records = [],
 	mergedPull = pull({ state: 'closed', merged: true }),
 	open = [],
+	openAfterRegistration = [],
+	detailOverrides = new Map(),
 	protectedIds = [],
 	ambiguousIds = [],
-	failStatusOnce = []
+	failStatusOnce = [],
+	failCreateOnce = [],
+	failSuccessOnce = [],
+	initialStates = new Map()
 }) {
 	const active = { id: uuid(99), environment: 'production' };
 	const live = new Map(cloudflarePreviews.map((deployment) => [deployment.id, deployment]));
-	const states = new Map(records.map((record) => [record.id, 'success']));
+	const deployments = [...records];
+	const states = new Map(
+		records.map((record) => [
+			record.id,
+			initialStates.has(record.id) ? initialStates.get(record.id) : 'success'
+		])
+	);
 	const updates = [];
 	const deletes = [];
+	const writes = [];
 	const failedWrites = new Set(failStatusOnce);
+	const failedCreates = new Set(failCreateOnce);
+	const failedSuccesses = new Set(failSuccessOnce);
+	let nextGithubId = 1000;
 	const fetch = async (target, options) => {
 		const url = new URL(target);
 		const prefix = `/client/v4/accounts/${account}/pages/projects/${project}`;
@@ -341,6 +359,7 @@ function cleanupScenario({
 		assert.equal(path, `/deployments/${id}`);
 		if (options.method === 'DELETE') {
 			deletes.push({ id, force: url.searchParams.get('force') });
+			writes.push({ type: 'delete', id });
 			if (protectedIds.includes(id)) {
 				return Response.json({ success: false, errors: [{ code: 12345 }] }, { status: 409 });
 			}
@@ -348,7 +367,9 @@ function cleanupScenario({
 			return Response.json({ success: true, result: null });
 		}
 		assert.equal(options.method, 'GET');
-		if (live.has(id)) return Response.json({ success: true, result: live.get(id) });
+		if (live.has(id)) {
+			return Response.json({ success: true, result: detailOverrides.get(id) ?? live.get(id) });
+		}
 		const code = ambiguousIds.includes(id) ? 12345 : 8000009;
 		return Response.json({ success: false, errors: [{ code }] }, { status: 404 });
 	};
@@ -359,38 +380,64 @@ function cleanupScenario({
 				assert.equal(number, mergedPull.number);
 				return { data: mergedPull };
 			},
-			list: async () => ({ data: open }),
+			list: async () => ({
+				data: [
+					...open,
+					...(writes.some(({ type }) => type === 'success') ? openAfterRegistration : [])
+				]
+			}),
 			listCommits: async () => ({ data: [{ sha: mergedPull.head.sha }] })
 		},
 		repos: {
+			listPullRequestsAssociatedWithCommit: async ({ commit_sha: sha }) => {
+				assert.equal(sha, mainSha);
+				return { data: [{ ...mergedPull, merge_commit_sha: mainSha }] };
+			},
 			getBranch: async () => {
 				throw Object.assign(new Error('Branche supprimée'), { status: 404 });
 			},
-			listDeployments: async ({ environment, task }) => {
+			listDeployments: async ({ environment, task, sha }) => {
 				assert.equal(environment, `preview-pr-${mergedPull.number}`);
 				assert.equal(task, 'deploy:cloudflare-pages');
-				return { data: records };
+				return { data: deployments.filter((deployment) => !sha || deployment.sha === sha) };
 			},
-			listDeploymentStatuses: async ({ deployment_id: id }) => ({
-				data: [{ state: states.get(id) }]
-			}),
+			listDeploymentStatuses: async ({ deployment_id: id }) => {
+				const state = states.get(id);
+				return { data: state ? [{ state }] : [] };
+			},
+			createDeployment: async (request) => {
+				const id = request.payload.cloudflare_deployment_id;
+				if (failedCreates.delete(id)) throw new Error('GitHub temporairement indisponible');
+				const deployment = { ...request, id: nextGithubId++, sha: request.ref };
+				deployments.unshift(deployment);
+				writes.push({ type: 'create', id, request });
+				return { data: deployment };
+			},
 			createDeploymentStatus: async (request) => {
-				assert.equal(request.state, 'inactive');
+				assert.ok(['success', 'inactive'].includes(request.state));
 				assert.equal(request.auto_inactive, false);
+				const deployment = deployments.find(({ id }) => id === request.deployment_id);
+				assert.ok(deployment, 'Publication GitHub à mettre à jour présente');
+				const id = deployment.payload.cloudflare_deployment_id;
+				if (request.state === 'success' && failedSuccesses.delete(id))
+					throw new Error('GitHub temporairement indisponible');
 				if (failedWrites.delete(request.deployment_id))
 					throw new Error('GitHub temporairement indisponible');
-				updates.push(request.deployment_id);
+				if (request.state === 'inactive') updates.push(request.deployment_id);
+				writes.push({ type: request.state, id, request });
 				states.set(request.deployment_id, request.state);
 			}
 		}
 	});
 	return {
+		deployments,
 		deletes,
 		updates,
 		states,
-		clean: () =>
+		writes,
+		clean: (event = 'workflow_dispatch') =>
 			invoke(deletePreviews, github, {
-				context: workflowContext('workflow_dispatch'),
+				context: workflowContext(event),
 				env: {
 					REQUESTED_PULL_REQUEST: String(mergedPull.number),
 					CLOUDFLARE_PAGES_ACCOUNT_ID: account,
@@ -474,6 +521,109 @@ test('préserve les aperçus dont l’alias tronqué sert à une PR ouverte', as
 	assert.deepEqual(result.failures, []);
 });
 
+test('réutilise une publication existante dont le statut de succès est manquant', async () => {
+	const preview = cloudflarePreview(7);
+	const record = githubPreview(preview.id);
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [preview],
+		records: [record],
+		initialStates: new Map([[record.id, undefined]])
+	});
+	const result = await scenario.clean();
+	assert.deepEqual(
+		scenario.writes.map(({ type }) => type),
+		['success', 'delete', 'inactive']
+	);
+	assert.deepEqual(scenario.deployments, [record]);
+	assert.equal(scenario.states.get(record.id), 'inactive');
+	assert.deepEqual(result.failures, []);
+});
+
+test('conserve les aperçus dont l’enregistrement échoue et complète leur nettoyage à la relance', async () => {
+	const missingDeployment = cloudflarePreview(7);
+	const missingStatus = cloudflarePreview(8);
+	const cleanable = cloudflarePreview(9);
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [missingDeployment, missingStatus, cleanable],
+		failCreateOnce: [missingDeployment.id],
+		failSuccessOnce: [missingStatus.id]
+	});
+	const firstRun = await scenario.clean();
+	assert.ok(firstRun.failures.length > 0);
+	assert.deepEqual(scenario.deletes, [{ id: cleanable.id, force: null }]);
+	const incomplete = scenario.deployments.find(
+		({ payload }) => payload.cloudflare_deployment_id === missingStatus.id
+	);
+	assert.ok(incomplete);
+	assert.equal(scenario.states.has(incomplete.id), false);
+
+	const retry = await scenario.clean();
+	assert.deepEqual(retry.failures, []);
+	assert.deepEqual(scenario.deletes, [
+		{ id: cleanable.id, force: null },
+		{ id: missingDeployment.id, force: null },
+		{ id: missingStatus.id, force: null }
+	]);
+	for (const preview of [missingDeployment, missingStatus, cleanable]) {
+		assert.deepEqual(
+			scenario.writes.filter(({ id }) => id === preview.id).map(({ type }) => type),
+			['create', 'success', 'delete', 'inactive']
+		);
+	}
+	assert.equal(scenario.states.get(incomplete.id), 'inactive');
+});
+
+test('préserve un aperçu si son alias est réutilisé après l’enregistrement GitHub', async () => {
+	const preview = cloudflarePreview(10, { aliases: [alias] });
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [preview],
+		openAfterRegistration: [pull({ number: 17, head: { ...pull().head, ref: `${branch}-autre` } })]
+	});
+	const result = await scenario.clean();
+	assert.deepEqual(result.failures, []);
+	assert.deepEqual(
+		scenario.writes.map(({ type }) => type),
+		['create', 'success']
+	);
+});
+
+test('enregistre seulement les publications réussies confirmées pour ce projet et cette PR', async () => {
+	const failed = cloudflarePreview(7, { latest_stage: { name: 'deploy', status: 'failure' } });
+	const skipped = cloudflarePreview(8, { is_skipped: true });
+	const invalidSha = cloudflarePreview(9, {
+		deployment_trigger: {
+			type: 'github:push',
+			metadata: { branch, commit_hash: headSha.slice(0, 7) }
+		}
+	});
+	const otherBranch = cloudflarePreview(10, {
+		deployment_trigger: {
+			type: 'github:push',
+			metadata: { branch: 'autre-branche', commit_hash: headSha }
+		}
+	});
+	const active = cloudflarePreview(99);
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [failed, skipped, invalidSha, otherBranch, active]
+	});
+	const result = await scenario.clean();
+	assert.ok(result.failures.length > 0);
+	assert.deepEqual(scenario.writes, [
+		{ type: 'delete', id: failed.id },
+		{ type: 'delete', id: skipped.id }
+	]);
+});
+
+test('préserve l’aperçu si l’identifiant renvoyé par Cloudflare est différent', async () => {
+	const preview = cloudflarePreview(7);
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [preview],
+		detailOverrides: new Map([[preview.id, cloudflarePreview(8)]])
+	});
+	await scenario.clean();
+	assert.deepEqual(scenario.writes, []);
+});
+
 const depfuPull = pull({
 	number: 20,
 	state: 'closed',
@@ -489,6 +639,39 @@ const depfuPreview = cloudflarePreview(20, {
 });
 const depfuRecord = githubPreview(depfuPreview.id, { environment: 'preview-pr-20' });
 
+test('enregistre l’aperçu Depfu manquant au commit exact avant sa suppression sur push vers main', async () => {
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [{ ...depfuPreview, url: 'https://example.test/incorrect' }],
+		mergedPull: depfuPull
+	});
+	const result = await scenario.clean('push');
+	assert.deepEqual(result.failures, []);
+	assert.deepEqual(
+		scenario.writes.map(({ type, id }) => [type, id]),
+		['create', 'success', 'delete', 'inactive'].map((type) => [type, depfuPreview.id])
+	);
+	const [{ request: deployment }, { request: success }, , { request: inactive }] = scenario.writes;
+	assert.equal(deployment.ref, depfuPull.head.sha);
+	assert.equal(deployment.environment, 'preview-pr-20');
+	assert.equal(deployment.task, 'deploy:cloudflare-pages');
+	assert.equal(deployment.production_environment, false);
+	assert.equal(deployment.transient_environment, true);
+	assert.equal(deployment.auto_merge, false);
+	assert.deepEqual(deployment.required_contexts, []);
+	assert.equal(deployment.payload.cloudflare_deployment_id, depfuPreview.id);
+	assert.equal(deployment.payload.cloudflare_completed_at, completedAt);
+	assert.equal(success.deployment_id, inactive.deployment_id);
+	assert.equal(success.environment_url, `https://00000020.${project}.pages.dev/`);
+	assert.equal(success.log_url, dashboardPath(depfuPreview.id));
+	assert.equal(scenario.states.get(inactive.deployment_id), 'inactive');
+	assert.deepEqual(scenario.deletes, [{ id: depfuPreview.id, force: 'true' }]);
+
+	const retry = await scenario.clean();
+	assert.deepEqual(retry.failures, []);
+	assert.equal(scenario.deployments.length, 1);
+	assert.equal(scenario.writes.length, 4);
+});
+
 test('supprime l’aperçu Depfu avec son double tiret et désactive la publication GitHub', async () => {
 	const distinctPull = pull({
 		number: 21,
@@ -503,6 +686,10 @@ test('supprime l’aperçu Depfu avec son double tiret et désactive la publicat
 	const result = await scenario.clean();
 	assert.deepEqual(scenario.deletes, [{ id: depfuPreview.id, force: 'true' }]);
 	assert.deepEqual(scenario.updates, [depfuRecord.id]);
+	assert.deepEqual(
+		scenario.writes.map(({ type }) => type),
+		['delete', 'inactive']
+	);
 	assert.equal(scenario.states.get(depfuRecord.id), 'inactive');
 	assert.deepEqual(result.failures, []);
 });
@@ -514,12 +701,12 @@ test('préserve l’aperçu Depfu si une PR ouverte partage son alias à double 
 	});
 	const scenario = cleanupScenario({
 		cloudflarePreviews: [depfuPreview],
-		records: [depfuRecord],
 		mergedPull: depfuPull,
 		open: [matchingPull]
 	});
 	const result = await scenario.clean();
 	assert.deepEqual(scenario.deletes, []);
 	assert.deepEqual(scenario.updates, []);
+	assert.deepEqual(scenario.writes, []);
 	assert.deepEqual(result.failures, []);
 });
