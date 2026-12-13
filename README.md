@@ -49,7 +49,7 @@ Pour réessayer la synchronisation du commit courant, lancer manuellement **Suiv
 
 Après la fusion dans `main` d’une pull request provenant de ce dépôt, le workflow **Nettoyage des aperçus Cloudflare Pages** supprime les aperçus associés à cette pull request. Les aperçus des pull requests ouvertes restent accessibles. Pour relancer le nettoyage, lancer le workflow sur `main` et renseigner le numéro de la pull request fusionnée dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte. Après la fusion qui installe le workflow, une relance manuelle permet de nettoyer les aperçus de cette première pull request.
+Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte.
 
 Dans l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`, renseigner la variable `CLOUDFLARE_PAGES_ACCOUNT_ID` avec l’identifiant du compte Cloudflare et le secret `CLOUDFLARE_PAGES_CLEANUP_TOKEN` avec un jeton limité à ce compte et à la permission **Pages Write**. Le nettoyage est suivi dans **Actions** avec `deployment: false`. [API Cloudflare Pages](https://developers.cloudflare.com/api/pages/deployments/methods/delete/)
 
