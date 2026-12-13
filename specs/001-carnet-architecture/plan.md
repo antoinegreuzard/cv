@@ -15,3 +15,5 @@ Après le workflow **Tests** d’une pull request ouverte du dépôt vers `main`
 Le workflow **Nettoyage des aperçus Cloudflare Pages** vérifie que le commit poussé sur `main` correspond à la fusion d’une pull request provenant du dépôt. Il supprime uniquement ses aperçus via l’API Cloudflare lorsqu’aucune pull request ouverte n’utilise sa branche. Les identifiants Cloudflare sont fournis par l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`.
 
 Un refus de suppression est signalé dans le journal. Le workflow traite ensuite les autres aperçus éligibles et indique les échecs en fin d’exécution.
+
+Après le nettoyage automatique ou manuel, le workflow vérifie chaque aperçu de `preview-pr-<numéro>` par son identifiant Cloudflare. Il ajoute le statut GitHub `inactive` lorsque Cloudflare confirme l’absence de cet aperçu. Une relance reprend les mises à jour de statut en échec.
