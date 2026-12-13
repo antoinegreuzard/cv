@@ -111,7 +111,7 @@ jobs:
       deployments: write
       pull-requests: read
     concurrency:
-      group: cloudflare-pages-${{ needs.confirm.outputs.environment }}-record
+      group: ${{ needs.confirm.outputs.environment == 'production' && 'cloudflare-pages-production-record' || 'cloudflare-pages-preview-cleanup' }}
       queue: max
     steps:
       - uses: actions/github-script@v9
