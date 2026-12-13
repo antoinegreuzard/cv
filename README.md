@@ -51,6 +51,8 @@ Après un push sur `main`, le workflow **Nettoyage des aperçus Cloudflare Pages
 
 Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte.
 
+Cloudflare peut refuser la suppression du dernier aperçu d’une branche. Le workflow poursuit le nettoyage des autres aperçus et signale les suppressions en échec dans **Actions**. [Guide Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/api/#delete-old-deployments-after-a-week)
+
 Dans l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`, renseigner la variable `CLOUDFLARE_PAGES_ACCOUNT_ID` avec l’identifiant du compte Cloudflare et le secret `CLOUDFLARE_PAGES_CLEANUP_TOKEN` avec un jeton limité à ce compte et à la permission **Pages Write**. Le nettoyage est suivi dans **Actions** avec `deployment: false`. [API Cloudflare Pages](https://developers.cloudflare.com/api/pages/deployments/methods/delete/)
 
 Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Le domaine racine doit être associé au projet `carnet-architecture-antoine` dans **Domaines personnalisés**. Sa zone DNS doit être active sur le même compte Cloudflare. Avant de modifier les serveurs de noms chez IONOS, recopier et vérifier les enregistrements existants dans Cloudflare, en particulier ceux de la messagerie IONOS. [Configuration des domaines personnalisés dans Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Modification des serveurs de noms chez IONOS](https://www.ionos.fr/assistance/domaines/utiliser-ses-propres-serveurs-de-noms/utiliser-son-propre-serveur-de-noms-pour-un-domaine/).

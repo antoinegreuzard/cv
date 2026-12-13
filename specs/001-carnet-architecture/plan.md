@@ -11,3 +11,5 @@ Cloudflare Pages suit la branche `main` du dépôt GitHub. À chaque push, son s
 Le workflow **Suivi Cloudflare Pages** attend le résultat du contrôle Cloudflare pour le commit poussé sur `main`. Après confirmation de la publication, il enregistre le déploiement de production dans GitHub avec le jeton Actions fourni par GitHub.
 
 Le workflow **Nettoyage des aperçus Cloudflare Pages** vérifie que le commit poussé sur `main` correspond à la fusion d’une pull request provenant du dépôt. Il supprime uniquement ses aperçus via l’API Cloudflare lorsqu’aucune pull request ouverte n’utilise sa branche. Les identifiants Cloudflare sont fournis par l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`.
+
+Un refus de suppression est signalé dans le journal. Le workflow traite ensuite les autres aperçus éligibles et indique les échecs en fin d’exécution.

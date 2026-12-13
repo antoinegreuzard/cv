@@ -128,6 +128,7 @@ jobs:
             }
 
             let deleted = 0;
+            let failed = 0;
             for (const id of candidates) {
               if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error('Identifiant de déploiement invalide.');
               const path = `/deployments/${id}`;
@@ -144,6 +145,12 @@ jobs:
               if (id === active.id) continue;
 
               const force = current.result.aliases?.length ? '?force=true' : '';
-              if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
+              try {
+                if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
+              } catch (error) {
+                failed++;
+                core.warning(`Suppression de l’aperçu ${id} en échec. ${error.message}`);
+              }
             }
             core.notice(`Pull request #${number} : ${deleted} aperçu(s) supprimé(s).`);
+            if (failed > 0) core.setFailed(`Suppression non confirmée pour ${failed} aperçu(s).`);
