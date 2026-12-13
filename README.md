@@ -66,6 +66,8 @@ Le workflow vérifie dans Cloudflare l’absence de chaque aperçu par son ident
 
 Le journal du nettoyage signale chaque inscription effectuée pendant le nettoyage. Dans GitHub Deployments, l’historique du déploiement correspondant conserve le statut `success` de la publication et le statut `inactive` ajouté après la suppression.
 
+L’onglet Actions affiche séparément le signal de fermeture et l’exécution du nettoyage qui lui succède.
+
 Cloudflare peut refuser la suppression du dernier aperçu d’une branche. Le workflow poursuit le nettoyage des autres aperçus et signale les suppressions en échec dans **Actions**. [Guide Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/api/#delete-old-deployments-after-a-week)
 
 Dans l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`, renseigner la variable `CLOUDFLARE_PAGES_ACCOUNT_ID` avec l’identifiant du compte Cloudflare et le secret `CLOUDFLARE_PAGES_CLEANUP_TOKEN` avec un jeton limité à ce compte et à la permission **Pages Write**. Le nettoyage est suivi dans **Actions** avec `deployment: false`. [API Cloudflare Pages](https://developers.cloudflare.com/api/pages/deployments/methods/delete/)
