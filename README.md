@@ -58,6 +58,8 @@ Après un push sur `main`, le workflow **Nettoyage des aperçus Cloudflare Pages
 
 Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte. Avant de supprimer un aperçu déjà publié avec succès, le nettoyage automatique ou manuel vérifie son inscription dans `preview-pr-<numéro>`. Il réutilise l’entrée correspondant à l’identifiant Cloudflare ou enregistre l’aperçu avec le SHA publié et l’URL propre au déploiement. Si l’enregistrement échoue, l’aperçu reste disponible pour une relance.
 
+Des branches distinctes peuvent partager un alias, par exemple `fix/api` et `fix-api`. Le nettoyage préserve cet alias tant qu’il sert à une pull request ouverte. [Alias de branche Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/preview-deployments/#preview-aliases)
+
 Le nettoyage inclut un aperçu publié avant l’ouverture de la pull request lorsque le commit publié fait partie de cette pull request.
 
 Le workflow vérifie dans Cloudflare l’absence de chaque aperçu par son identifiant, puis marque l’entrée GitHub correspondante comme inactive. L’entrée reste dans l’historique et GitHub peut afficher **Destroyed** pour cet aperçu temporaire. Une relance du nettoyage reprend une mise à jour de statut en échec. [Statuts de déploiement GitHub](https://docs.github.com/en/rest/deployments/statuses#create-a-deployment-status)
