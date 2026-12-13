@@ -47,7 +47,7 @@ Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que
 
 Pour réessayer la synchronisation du commit courant, lancer manuellement **Suivi Cloudflare Pages** sur `main`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Après la fusion dans `main` d’une pull request provenant de ce dépôt, le workflow **Nettoyage des aperçus Cloudflare Pages** supprime les aperçus associés à cette pull request. Les aperçus des pull requests ouvertes restent accessibles. Pour relancer le nettoyage, lancer le workflow sur `main` et renseigner le numéro de la pull request fusionnée dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+Après un push sur `main`, le workflow **Nettoyage des aperçus Cloudflare Pages** vérifie que le commit correspond à la fusion d’une pull request provenant de ce dépôt, puis supprime les aperçus de cette pull request. Les aperçus des pull requests ouvertes restent accessibles. Pour relancer le nettoyage, lancer le workflow sur `main` et renseigner le numéro de la pull request fusionnée dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
 Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte.
 

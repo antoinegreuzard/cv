@@ -1,8 +1,7 @@
 name: Nettoyage des aperçus Cloudflare Pages
 
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -18,11 +17,7 @@ permissions:
 jobs:
   cleanup:
     name: Supprimer les aperçus de la pull request
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true &&
-      github.event.pull_request.head.repo.id == github.event.repository.id))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -40,7 +35,21 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const number = context.payload.pull_request?.number ?? Number(process.env.REQUESTED_PULL_REQUEST);
+            let number;
+            if (context.eventName === 'workflow_dispatch') {
+              number = Number(process.env.REQUESTED_PULL_REQUEST);
+            } else {
+              const pulls = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+                owner, repo, commit_sha: context.sha, per_page: 100
+              });
+              const merged = pulls.find(pr => pr.base.ref === 'main' && pr.merged_at &&
+                pr.merge_commit_sha === context.sha);
+              if (!merged) {
+                core.notice('Aucune pull request associée à ce commit de fusion.');
+                return;
+              }
+              number = merged.number;
+            }
             if (!Number.isSafeInteger(number) || number < 1) throw new Error('Numéro de pull request invalide.');
 
             const prQuery = { owner, repo, pull_number: number };
