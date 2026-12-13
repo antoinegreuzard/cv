@@ -54,7 +54,7 @@ Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que
 
 Pour relancer le suivi, exécuter manuellement **Suivi Cloudflare Pages** sur `main`. Renseigner `pull_request` avec le numéro d’une PR ouverte pour enregistrer son aperçu ou laisser ce champ vide pour synchroniser la production. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Le workflow **Nettoyage des aperçus Cloudflare Pages** traite les pull requests de ce dépôt qui ciblent `main`. Il démarre après un push correspondant à une fusion ou après le signal de **Fermeture d’une pull request** pour une PR fermée sans fusion. Pour relancer le nettoyage d’une PR fermée, lancer **Nettoyage des aperçus Cloudflare Pages** sur `main` et renseigner son numéro dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+Le workflow **Nettoyage des aperçus Cloudflare Pages** traite les pull requests de ce dépôt qui ciblent `main`. Il démarre après un push correspondant à une fusion ou après le signal de **Fermeture d’une pull request** pour une PR fermée sans fusion. Une exécution planifiée chaque heure rattrape les fermetures que GitHub n’a pas signalées. Pour relancer le nettoyage d’une PR fermée, lancer **Nettoyage des aperçus Cloudflare Pages** sur `main` et renseigner son numéro dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
 Le nettoyage se limite aux aperçus créés au plus tard à la fermeture ou à la fusion. Il conserve les aperçus si la PR a été rouverte, si la branche a reçu un nouveau commit ou si une PR ouverte utilise la branche ou son alias. La production reste accessible.
 

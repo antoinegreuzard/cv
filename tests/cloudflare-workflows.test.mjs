@@ -316,6 +316,7 @@ function cleanupScenario({
 	records = [],
 	pullRequest = pull({ state: 'closed', merged: true }),
 	open = [],
+	closedCandidates = [],
 	openAfterRegistration = [],
 	detailOverrides = new Map(),
 	protectedIds = [],
@@ -394,12 +395,19 @@ function cleanupScenario({
 				assert.equal(number, pullRequest.number);
 				return { data: pullRequest };
 			},
-			list: async () => ({
-				data: [
-					...open,
-					...(writes.some(({ type }) => type === 'success') ? openAfterRegistration : [])
-				]
-			}),
+			list: async ({ state, base }) => {
+				if (state === 'closed') {
+					assert.equal(base, 'main');
+					return { data: closedCandidates };
+				}
+				assert.equal(state, 'open');
+				return {
+					data: [
+						...open,
+						...(writes.some(({ type }) => type === 'success') ? openAfterRegistration : [])
+					]
+				};
+			},
 			listCommits: async () => ({ data: [{ sha: pullRequest.head.sha }] })
 		},
 		repos: {
@@ -801,6 +809,44 @@ test('rattrape manuellement un statut inactif après une fermeture sans fusion',
 	assert.deepEqual(retry.failures, []);
 	assert.deepEqual(scenario.deletes, [{ id: preview.id, force: null }]);
 	assert.equal(scenario.states.get(record.id), 'inactive');
+});
+
+test('rattrape une fermeture sans signal lors du nettoyage programmé', async () => {
+	assert.ok(cleanup.on.schedule?.length);
+	const merged = pull({
+		number: 17,
+		state: 'closed',
+		merged: true,
+		head: { ...pull().head, ref: 'ci/pr-fusionnee' }
+	});
+	const fork = {
+		...closedPull,
+		number: 18,
+		head: { ...closedPull.head, ref: 'ci/pr-fork', repo: { id: 999 } }
+	};
+	const open = pull({ number: 19, head: { ...pull().head, ref: 'ci/pr-ouverte' } });
+	const previews = [closedPull, merged, fork, open].map(({ number, head }) =>
+		cloudflarePreview(number, {
+			deployment_trigger: {
+				type: 'github:push',
+				metadata: { branch: head.ref, commit_hash: head.sha }
+			}
+		})
+	);
+	const [eligible] = previews;
+	const scenario = cleanupScenario({
+		cloudflarePreviews: previews,
+		pullRequest: closedPull,
+		closedCandidates: [merged, fork, closedPull],
+		open: [open]
+	});
+	const result = await scenario.clean('schedule');
+	assert.deepEqual(result.failures, []);
+	assert.deepEqual(scenario.deletes, [{ id: eligible.id, force: null }]);
+	assert.deepEqual(
+		scenario.writes.map(({ type, id }) => [type, id]),
+		['create', 'success', 'delete', 'inactive'].map((type) => [type, eligible.id])
+	);
 });
 
 const depfuPull = pull({

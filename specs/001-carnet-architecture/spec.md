@@ -38,5 +38,6 @@
 - Après les tests d’une pull request ouverte, son aperçu Cloudflare confirmé figure dans l’environnement GitHub `preview-pr-<numéro>` avec le SHA publié, l’URL de cet aperçu et les journaux Cloudflare.
 - Avant de supprimer les aperçus d’une pull request fermée, avec ou sans fusion, le nettoyage enregistre les aperçus déjà publiés avec succès qui manquent dans GitHub Deployments. Chaque entrée identifie l’aperçu Cloudflare et le SHA publié. Un aperçu reste disponible si son enregistrement échoue. Une relance réutilise l’entrée existante.
 - Le nettoyage retire les aperçus éligibles créés au plus tard à la fermeture ou à la fusion de la pull request. Les aperçus des pull requests ouvertes ou rouvertes, ceux qui partagent leur alias et le site public restent accessibles.
+- Le nettoyage planifié traite les pull requests fermées sans fusion dont le signal de fermeture a été omis.
 - Le nettoyage marque chaque aperçu GitHub comme inactif après confirmation de sa disparition par Cloudflare et conserve l’entrée dans l’historique. Une relance du workflow peut terminer cette mise à jour de statut.
 - L’accueil servi sur `https://antoinegreuzard.fr/` déclare cette adresse comme URL canonique.

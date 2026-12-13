@@ -6,6 +6,8 @@ on:
   workflow_run:
     workflows: [Fermeture d’une pull request]
     types: [completed]
+  schedule:
+    - cron: '31 * * * *'
   workflow_dispatch:
     inputs:
       pull_request:
@@ -44,6 +46,23 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
+            let previews;
+            if (context.eventName === 'schedule') {
+              const pulls = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: 'closed', base: 'main', per_page: 100
+              });
+              const unmerged = pulls.filter(pr => pr.state === 'closed' && !pr.merged_at &&
+                pr.head.repo?.id === pr.base.repo.id && pr.head.ref !== 'main');
+              for (const pr of unmerged) {
+                try {
+                  await cleanup(pr.number);
+                } catch (error) {
+                  core.setFailed(`Nettoyage de la pull request #${pr.number} en échec. ${error.message}`);
+                }
+              }
+              return;
+            }
+
             const closureRun = context.eventName === 'workflow_run' ? context.payload.workflow_run : undefined;
             let number;
             if (context.eventName === 'workflow_dispatch') {
@@ -69,209 +88,218 @@ jobs:
             } else {
               return;
             }
-            if (!Number.isSafeInteger(number) || number < 1) throw new Error('Numéro de pull request invalide.');
+            await cleanup(number, closureRun);
 
-            const prQuery = { owner, repo, pull_number: number };
-            const { data: pr } = await github.rest.pulls.get(prQuery);
-            if (pr.state !== 'closed' || pr.base.ref !== 'main' || pr.head.repo?.id !== pr.base.repo.id ||
-                pr.head.ref === 'main' || (context.eventName === 'push' && !pr.merged) ||
-                (closureRun && (pr.merged || closureRun.head_branch !== pr.head.ref ||
-                  closureRun.head_sha !== pr.head.sha))) {
-              core.notice(`La pull request #${number} ne correspond pas à une fermeture éligible vers main.`);
-              return;
-            }
+            async function cleanup(number, closureRun) {
+              if (!Number.isSafeInteger(number) || number < 1) throw new Error('Numéro de pull request invalide.');
 
-            const openedAt = Date.parse(pr.created_at);
-            const endedAt = Date.parse(pr.merged ? pr.merged_at : pr.closed_at);
-            if (!Number.isFinite(openedAt) || !Number.isFinite(endedAt) || endedAt < openedAt) {
-              throw new Error('Dates de la pull request invalides.');
-            }
-
-            const account = process.env.CLOUDFLARE_PAGES_ACCOUNT_ID;
-            const token = process.env.CLOUDFLARE_PAGES_CLEANUP_TOKEN;
-            if (!/^[a-f0-9]{32}$/.test(account ?? '') || !token) {
-              throw new Error('Identifiants Cloudflare manquants dans l’environnement de nettoyage.');
-            }
-            const project = 'carnet-architecture-antoine';
-            const endpoint = `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}`;
-
-            async function cloudflare(suffix = '', { method = 'GET', allowMissing = false } = {}) {
-              const response = await fetch(`${endpoint}${suffix}`, {
-                method, headers: { Authorization: `Bearer ${token}` }, redirect: 'error',
-                signal: AbortSignal.timeout(15_000)
-              });
-              const data = await response.json();
-              if (allowMissing && response.status === 404 && data.errors?.some(error => error.code === 8000009)) return null;
-              if (!response.ok || !data.success) {
-                const codes = data.errors?.map(error => error.code).join(', ') || 'sans code';
-                throw new Error(`Cloudflare Pages ${method} HTTP ${response.status} (${codes}).`);
-              }
-              return data;
-            }
-
-            async function activeProduction() {
-              const { result: settings } = await cloudflare();
-              const active = settings.canonical_deployment;
-              if (!active?.id || active.environment !== 'production' || settings.production_branch !== 'main' ||
-                  settings.source?.config?.owner !== owner || settings.source?.config?.repo_name !== repo) {
-                throw new Error('Projet Cloudflare ou production active non confirmé.');
-              }
-              return active.id;
-            }
-
-            const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-            const environment = `preview-pr-${number}`;
-            const task = 'deploy:cloudflare-pages';
-            const deploymentScope = { owner, repo, environment, task };
-            const records = (await github.paginate(github.rest.repos.listDeployments, {
-              ...deploymentScope, per_page: 100
-            })).filter(record => record.environment === environment && record.task === task &&
-              record.production_environment === false && record.transient_environment === true &&
-              uuid.test(record.payload?.cloudflare_deployment_id ?? ''));
-
-            async function latestDeploymentState(id) {
-              const { data: [latest] } = await github.rest.repos.listDeploymentStatuses({
-                owner, repo, deployment_id: id, per_page: 1
-              });
-              return latest?.state;
-            }
-
-            async function recordPublishedPreview(preview) {
-              const id = preview.id;
-              const sha = preview.deployment_trigger?.metadata?.commit_hash;
-              if (!/^[a-f0-9]{40}$/.test(sha ?? '')) throw new Error('Commit de l’aperçu Cloudflare invalide.');
-
-              let record = records.find(record => record.payload.cloudflare_deployment_id === id);
-              if (record) {
-                if (record.sha !== sha) throw new Error('Le déploiement GitHub correspond à un autre commit.');
-                const state = await latestDeploymentState(record.id);
-                if (state === 'success' || state === 'inactive') return;
-              } else {
-                const completedAt = preview.latest_stage.ended_on ?? preview.modified_on;
-                if (!Number.isFinite(Date.parse(completedAt))) throw new Error('Date de publication Cloudflare invalide.');
-                ({ data: record } = await github.rest.repos.createDeployment({
-                  ...deploymentScope, ref: sha, auto_merge: false, required_contexts: [],
-                  transient_environment: true, production_environment: false,
-                  description: `Aperçu Cloudflare Pages de la PR #${number}`,
-                  payload: { cloudflare_deployment_id: id, cloudflare_completed_at: completedAt }
-                }));
-                records.push(record);
+              const prQuery = { owner, repo, pull_number: number };
+              const { data: pr } = await github.rest.pulls.get(prQuery);
+              if (pr.state !== 'closed' || pr.base.ref !== 'main' || pr.head.repo?.id !== pr.base.repo.id ||
+                  pr.head.ref === 'main' || (context.eventName === 'push' && !pr.merged) ||
+                  (context.eventName === 'schedule' && pr.merged) ||
+                  (closureRun && (pr.merged || closureRun.head_branch !== pr.head.ref ||
+                    closureRun.head_sha !== pr.head.sha))) {
+                core.notice(`La pull request #${number} ne correspond pas à une fermeture éligible vers main.`);
+                return;
               }
 
-              await github.rest.repos.createDeploymentStatus({
-                owner, repo, deployment_id: record.id, state: 'success', auto_inactive: false,
-                environment_url: `https://${id.slice(0, 8)}.${project}.pages.dev/`,
-                log_url: `https://dash.cloudflare.com/?to=/${account}/pages/view/${project}/${id}`,
-                description: 'Publication confirmée par Cloudflare Pages'
-              });
-              core.notice(`Aperçu Cloudflare ${id} inscrit dans GitHub Deployments.`);
-            }
+              const openedAt = Date.parse(pr.created_at);
+              const endedAt = Date.parse(pr.merged ? pr.merged_at : pr.closed_at);
+              if (!Number.isFinite(openedAt) || !Number.isFinite(endedAt) || endedAt < openedAt) {
+                throw new Error('Dates de la pull request invalides.');
+              }
 
-            const removed = new Set();
-            async function syncInactiveDeployments() {
-              if (records.length === 0) return;
-              const activeId = await activeProduction();
-              let inactive = 0;
-              let failed = 0;
-              for (const deployment of records) {
-                const id = deployment.payload.cloudflare_deployment_id;
-                if (id === activeId) continue;
+              const account = process.env.CLOUDFLARE_PAGES_ACCOUNT_ID;
+              const token = process.env.CLOUDFLARE_PAGES_CLEANUP_TOKEN;
+              if (!/^[a-f0-9]{32}$/.test(account ?? '') || !token) {
+                throw new Error('Identifiants Cloudflare manquants dans l’environnement de nettoyage.');
+              }
+              const project = 'carnet-architecture-antoine';
+              const endpoint = `https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}`;
+
+              async function cloudflare(suffix = '', { method = 'GET', allowMissing = false } = {}) {
+                const response = await fetch(`${endpoint}${suffix}`, {
+                  method, headers: { Authorization: `Bearer ${token}` }, redirect: 'error',
+                  signal: AbortSignal.timeout(15_000)
+                });
+                const data = await response.json();
+                if (allowMissing && response.status === 404 && data.errors?.some(error => error.code === 8000009)) return null;
+                if (!response.ok || !data.success) {
+                  const codes = data.errors?.map(error => error.code).join(', ') || 'sans code';
+                  throw new Error(`Cloudflare Pages ${method} HTTP ${response.status} (${codes}).`);
+                }
+                return data;
+              }
+
+              async function activeProduction() {
+                const { result: settings } = await cloudflare();
+                const active = settings.canonical_deployment;
+                if (!active?.id || active.environment !== 'production' || settings.production_branch !== 'main' ||
+                    settings.source?.config?.owner !== owner || settings.source?.config?.repo_name !== repo) {
+                  throw new Error('Projet Cloudflare ou production active non confirmé.');
+                }
+                return active.id;
+              }
+
+              const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+              const environment = `preview-pr-${number}`;
+              const task = 'deploy:cloudflare-pages';
+              const deploymentScope = { owner, repo, environment, task };
+              const records = (await github.paginate(github.rest.repos.listDeployments, {
+                ...deploymentScope, per_page: 100
+              })).filter(record => record.environment === environment && record.task === task &&
+                record.production_environment === false && record.transient_environment === true &&
+                uuid.test(record.payload?.cloudflare_deployment_id ?? ''));
+
+              async function latestDeploymentState(id) {
+                const { data: [latest] } = await github.rest.repos.listDeploymentStatuses({
+                  owner, repo, deployment_id: id, per_page: 1
+                });
+                return latest?.state;
+              }
+
+              async function recordPublishedPreview(preview) {
+                const id = preview.id;
+                const sha = preview.deployment_trigger?.metadata?.commit_hash;
+                if (!/^[a-f0-9]{40}$/.test(sha ?? '')) throw new Error('Commit de l’aperçu Cloudflare invalide.');
+
+                let record = records.find(record => record.payload.cloudflare_deployment_id === id);
+                if (record) {
+                  if (record.sha !== sha) throw new Error('Le déploiement GitHub correspond à un autre commit.');
+                  const state = await latestDeploymentState(record.id);
+                  if (state === 'success' || state === 'inactive') return;
+                } else {
+                  const completedAt = preview.latest_stage.ended_on ?? preview.modified_on;
+                  if (!Number.isFinite(Date.parse(completedAt))) throw new Error('Date de publication Cloudflare invalide.');
+                  ({ data: record } = await github.rest.repos.createDeployment({
+                    ...deploymentScope, ref: sha, auto_merge: false, required_contexts: [],
+                    transient_environment: true, production_environment: false,
+                    description: `Aperçu Cloudflare Pages de la PR #${number}`,
+                    payload: { cloudflare_deployment_id: id, cloudflare_completed_at: completedAt }
+                  }));
+                  records.push(record);
+                }
+
+                await github.rest.repos.createDeploymentStatus({
+                  owner, repo, deployment_id: record.id, state: 'success', auto_inactive: false,
+                  environment_url: `https://${id.slice(0, 8)}.${project}.pages.dev/`,
+                  log_url: `https://dash.cloudflare.com/?to=/${account}/pages/view/${project}/${id}`,
+                  description: 'Publication confirmée par Cloudflare Pages'
+                });
+                core.notice(`Aperçu Cloudflare ${id} inscrit dans GitHub Deployments.`);
+              }
+
+              const removed = new Set();
+              async function syncInactiveDeployments() {
+                if (records.length === 0) return;
+                const activeId = await activeProduction();
+                let inactive = 0;
+                let failed = 0;
+                for (const deployment of records) {
+                  const id = deployment.payload.cloudflare_deployment_id;
+                  if (id === activeId) continue;
+
+                  try {
+                    const query = { owner, repo, deployment_id: deployment.id };
+                    if (await latestDeploymentState(deployment.id) === 'inactive') continue;
+                    if (!removed.has(id) && await cloudflare(`/deployments/${id}`, { allowMissing: true })) continue;
+
+                    await github.rest.repos.createDeploymentStatus({
+                      ...query, state: 'inactive', auto_inactive: false,
+                      description: 'Aperçu Cloudflare Pages supprimé',
+                      log_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
+                    });
+                    inactive++;
+                  } catch (error) {
+                    failed++;
+                    core.warning(`Synchronisation du déploiement GitHub ${deployment.id} en échec. ${error.message}`);
+                  }
+                }
+                core.notice(`Pull request #${number} : ${inactive} déploiement(s) GitHub passé(s) à inactive.`);
+                if (failed > 0) core.setFailed(`Synchronisation GitHub non confirmée pour ${failed} déploiement(s).`);
+              }
+
+              const branch = pr.head.ref;
+              // Cloudflare Pages replaces each non-alphanumeric character and limits aliases to 28 characters.
+              const slug = ref => ref.toLowerCase().replace(/[^a-z0-9]/g, '-')
+                .replace(/^-|-$/g, '').slice(0, 28).replace(/-$/, '');
+              const branchSlug = slug(branch);
+              // Cloudflare can append a four-character suffix to disambiguate preview aliases.
+              const aliasPattern = new RegExp(`^https://${branchSlug}(?:-[a-z0-9]{4})?\\.${project}\\.pages\\.dev/?$`);
+
+              async function branchInUse(aliases = []) {
+                const open = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+                if (open.some(other => {
+                  if (other.head.repo?.id !== pr.head.repo.id) return false;
+                  const otherSlug = slug(other.head.ref);
+                  return otherSlug === branchSlug || aliases.includes(`https://${otherSlug}.${project}.pages.dev`);
+                })) return true;
 
                 try {
-                  const query = { owner, repo, deployment_id: deployment.id };
-                  if (await latestDeploymentState(deployment.id) === 'inactive') continue;
-                  if (!removed.has(id) && await cloudflare(`/deployments/${id}`, { allowMissing: true })) continue;
+                  const { data } = await github.rest.repos.getBranch({ owner, repo, branch });
+                  return data.commit.sha !== pr.head.sha;
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                  return false;
+                }
+              }
 
-                  await github.rest.repos.createDeploymentStatus({
-                    ...query, state: 'inactive', auto_inactive: false,
-                    description: 'Aperçu Cloudflare Pages supprimé',
-                    log_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
-                  });
-                  inactive++;
+              if (await branchInUse()) {
+                core.notice(`Les aperçus de la branche ${branch} sont encore utilisés.`);
+                await syncInactiveDeployments();
+                return;
+              }
+
+              const commits = await github.paginate(github.rest.pulls.listCommits, { ...prQuery, per_page: 100 });
+              const prShas = new Set([pr.head.sha, ...commits.map(commit => commit.sha)]);
+              const eligible = deployment => {
+                const trigger = deployment.deployment_trigger;
+                const timestamp = Date.parse(deployment.created_on);
+                return deployment.environment === 'preview' && trigger?.type === 'github:push' &&
+                  trigger.metadata?.branch === branch && timestamp <= endedAt &&
+                  (timestamp >= openedAt || prShas.has(trigger.metadata.commit_hash)) &&
+                  (deployment.aliases ?? []).every(value => aliasPattern.test(value));
+              };
+
+              if (!previews) {
+                const deployments = [];
+                for (let page = 1; ; page++) {
+                  const data = await cloudflare(`/deployments?env=preview&per_page=25&page=${page}`);
+                  deployments.push(...data.result);
+                  if (page >= (data.result_info?.total_pages ?? page)) break;
+                }
+                previews = deployments;
+              }
+              const candidates = new Set(previews.filter(eligible).map(deployment => deployment.id));
+
+              let deleted = 0;
+              let failed = 0;
+              for (const id of candidates) {
+                if (!uuid.test(id)) throw new Error('Identifiant de déploiement invalide.');
+                const path = `/deployments/${id}`;
+                const current = await cloudflare(path, { allowMissing: true });
+                if (!current || current.result?.id !== id || !eligible(current.result)) continue;
+                const aliases = (current.result.aliases ?? []).map(value => value.replace(/\/$/, ''));
+                if (await branchInUse(aliases)) break;
+
+                if (id === await activeProduction()) continue;
+
+                const force = aliases.length ? '?force=true' : '';
+                try {
+                  const stage = current.result.latest_stage;
+                  if (!current.result.is_skipped && stage?.name === 'deploy' && stage.status === 'success') {
+                    await recordPublishedPreview(current.result);
+                    if (await branchInUse(aliases)) break;
+                  }
+                  if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
+                  removed.add(id);
                 } catch (error) {
                   failed++;
-                  core.warning(`Synchronisation du déploiement GitHub ${deployment.id} en échec. ${error.message}`);
+                  core.warning(`Nettoyage de l’aperçu ${id} en échec. ${error.message}`);
                 }
               }
-              core.notice(`Pull request #${number} : ${inactive} déploiement(s) GitHub passé(s) à inactive.`);
-              if (failed > 0) core.setFailed(`Synchronisation GitHub non confirmée pour ${failed} déploiement(s).`);
-            }
-
-            const branch = pr.head.ref;
-            // Cloudflare Pages replaces each non-alphanumeric character and limits aliases to 28 characters.
-            const slug = ref => ref.toLowerCase().replace(/[^a-z0-9]/g, '-')
-              .replace(/^-|-$/g, '').slice(0, 28).replace(/-$/, '');
-            const branchSlug = slug(branch);
-            // Cloudflare can append a four-character suffix to disambiguate preview aliases.
-            const aliasPattern = new RegExp(`^https://${branchSlug}(?:-[a-z0-9]{4})?\\.${project}\\.pages\\.dev/?$`);
-
-            async function branchInUse(aliases = []) {
-              const open = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
-              if (open.some(other => {
-                if (other.head.repo?.id !== pr.head.repo.id) return false;
-                const otherSlug = slug(other.head.ref);
-                return otherSlug === branchSlug || aliases.includes(`https://${otherSlug}.${project}.pages.dev`);
-              })) return true;
-
-              try {
-                const { data } = await github.rest.repos.getBranch({ owner, repo, branch });
-                return data.commit.sha !== pr.head.sha;
-              } catch (error) {
-                if (error.status !== 404) throw error;
-                return false;
-              }
-            }
-
-            if (await branchInUse()) {
-              core.notice(`Les aperçus de la branche ${branch} sont encore utilisés.`);
+              core.notice(`Pull request #${number} : ${deleted} aperçu(s) supprimé(s).`);
               await syncInactiveDeployments();
-              return;
+              if (failed > 0) core.setFailed(`Nettoyage non confirmé pour ${failed} aperçu(s).`);
             }
-
-            const commits = await github.paginate(github.rest.pulls.listCommits, { ...prQuery, per_page: 100 });
-            const prShas = new Set([pr.head.sha, ...commits.map(commit => commit.sha)]);
-            const eligible = deployment => {
-              const trigger = deployment.deployment_trigger;
-              const timestamp = Date.parse(deployment.created_on);
-              return deployment.environment === 'preview' && trigger?.type === 'github:push' &&
-                trigger.metadata?.branch === branch && timestamp <= endedAt &&
-                (timestamp >= openedAt || prShas.has(trigger.metadata.commit_hash)) &&
-                (deployment.aliases ?? []).every(value => aliasPattern.test(value));
-            };
-
-            const candidates = new Set();
-            for (let page = 1; ; page++) {
-              const data = await cloudflare(`/deployments?env=preview&per_page=25&page=${page}`);
-              for (const deployment of data.result.filter(eligible)) candidates.add(deployment.id);
-              if (page >= (data.result_info?.total_pages ?? page)) break;
-            }
-
-            let deleted = 0;
-            let failed = 0;
-            for (const id of candidates) {
-              if (!uuid.test(id)) throw new Error('Identifiant de déploiement invalide.');
-              const path = `/deployments/${id}`;
-              const current = await cloudflare(path, { allowMissing: true });
-              if (!current || current.result?.id !== id || !eligible(current.result)) continue;
-              const aliases = (current.result.aliases ?? []).map(value => value.replace(/\/$/, ''));
-              if (await branchInUse(aliases)) break;
-
-              if (id === await activeProduction()) continue;
-
-              const force = aliases.length ? '?force=true' : '';
-              try {
-                const stage = current.result.latest_stage;
-                if (!current.result.is_skipped && stage?.name === 'deploy' && stage.status === 'success') {
-                  await recordPublishedPreview(current.result);
-                  if (await branchInUse(aliases)) break;
-                }
-                if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
-                removed.add(id);
-              } catch (error) {
-                failed++;
-                core.warning(`Nettoyage de l’aperçu ${id} en échec. ${error.message}`);
-              }
-            }
-            core.notice(`Pull request #${number} : ${deleted} aperçu(s) supprimé(s).`);
-            await syncInactiveDeployments();
-            if (failed > 0) core.setFailed(`Nettoyage non confirmé pour ${failed} aperçu(s).`);
