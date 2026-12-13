@@ -43,6 +43,10 @@ Le projet Cloudflare Pages `carnet-architecture-antoine` est associé au dépôt
 
 Le système de build Cloudflare utilise la version de Node.js définie dans `.node-version`, comme GitHub Actions. L’onglet **Deployments** du projet Pages affiche les commits publiés et les journaux de build. [Image de build Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-image/)
 
+Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que Cloudflare confirme la publication du commit. Il inscrit le déploiement dans l’environnement `production` de GitHub avec les liens vers le site et les journaux Cloudflare. Il utilise le jeton fourni par GitHub Actions. Les aperçus se consultent dans Cloudflare Pages. [Deployments sur GitHub](https://github.com/antoinegreuzard/cv/deployments)
+
+Pour réessayer la synchronisation du commit courant, lancer manuellement **Suivi Cloudflare Pages** sur `main`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+
 Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Le domaine racine doit être associé au projet `carnet-architecture-antoine` dans **Domaines personnalisés**. Sa zone DNS doit être active sur le même compte Cloudflare. Avant de modifier les serveurs de noms chez IONOS, recopier et vérifier les enregistrements existants dans Cloudflare, en particulier ceux de la messagerie IONOS. [Configuration des domaines personnalisés dans Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Modification des serveurs de noms chez IONOS](https://www.ionos.fr/assistance/domaines/utiliser-ses-propres-serveurs-de-noms/utiliser-son-propre-serveur-de-noms-pour-un-domaine/).
 
 Pour servir localement le résultat du build, lancer `npm run build` puis `npm run preview`.
