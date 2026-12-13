@@ -43,13 +43,15 @@ Le projet Cloudflare Pages `carnet-architecture-antoine` est associé au dépôt
 
 Le système de build Cloudflare utilise la version de Node.js définie dans `.node-version`, comme GitHub Actions. L’onglet **Deployments** du projet Pages affiche les commits publiés et les journaux de build. [Image de build Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-image/)
 
-Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que Cloudflare confirme la publication du commit. Il inscrit le déploiement dans l’environnement `production` de GitHub avec les liens vers le site et les journaux Cloudflare. Il utilise le jeton fourni par GitHub Actions. Les aperçus se consultent dans Cloudflare Pages. [Deployments sur GitHub](https://github.com/antoinegreuzard/cv/deployments)
+Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que Cloudflare confirme la publication du commit. Il inscrit le déploiement dans l’environnement `production` de GitHub avec les liens vers le site et les journaux Cloudflare. [Deployments sur GitHub](https://github.com/antoinegreuzard/cv/deployments)
 
-Pour réessayer la synchronisation du commit courant, lancer manuellement **Suivi Cloudflare Pages** sur `main`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+À la fin du workflow **Tests** d’une pull request ouverte du dépôt vers `main`, **Suivi Cloudflare Pages** vérifie que le contrôle Cloudflare a réussi pour la branche et le dernier commit de la pull request. Il inscrit l’aperçu dans `preview-pr-<numéro>` avec l’URL propre au déploiement et les journaux Cloudflare. Le suivi utilise le jeton fourni par GitHub Actions.
+
+Pour relancer le suivi, exécuter manuellement **Suivi Cloudflare Pages** sur `main`. Renseigner `pull_request` avec le numéro d’une PR ouverte pour enregistrer son aperçu ou laisser ce champ vide pour synchroniser la production. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
 Après un push sur `main`, le workflow **Nettoyage des aperçus Cloudflare Pages** vérifie que le commit correspond à la fusion d’une pull request provenant de ce dépôt, puis supprime les aperçus de cette pull request. Les aperçus des pull requests ouvertes restent accessibles. Pour relancer le nettoyage, lancer le workflow sur `main` et renseigner le numéro de la pull request fusionnée dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte.
+Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte. Les entrées GitHub restent visibles dans l’historique après la suppression de l’aperçu hébergé.
 
 Dans l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`, renseigner la variable `CLOUDFLARE_PAGES_ACCOUNT_ID` avec l’identifiant du compte Cloudflare et le secret `CLOUDFLARE_PAGES_CLEANUP_TOKEN` avec un jeton limité à ce compte et à la permission **Pages Write**. Le nettoyage est suivi dans **Actions** avec `deployment: false`. [API Cloudflare Pages](https://developers.cloudflare.com/api/pages/deployments/methods/delete/)
 
