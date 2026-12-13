@@ -23,6 +23,7 @@
 - Générer un site statique avec SvelteKit, TypeScript et Sass pour Cloudflare Pages Free.
 - Publier automatiquement le site sur Cloudflare Pages à chaque push sur `main` via l’intégration Git.
 - Répertorier dans l’onglet **Deployments** de GitHub les publications de production confirmées par Cloudflare Pages.
+- Supprimer automatiquement les aperçus Cloudflare Pages des pull requests du dépôt fusionnées dans `main`, en conservant ceux des pull requests ouvertes et les déploiements de production.
 - Conserver le plan et les tâches dans Spec Kit et les vérifications dans GitHub Actions.
 
 ## Critères d’acceptation
@@ -32,4 +33,5 @@
 - Le build produit un fichier `build/index.html` et le PDF téléchargeable.
 - Cloudflare Pages génère le dossier `build` et affiche le commit publié en production dans l’historique des déploiements.
 - Le déploiement GitHub de production affiche le SHA publié par Cloudflare Pages et donne accès au site ainsi qu’aux journaux Cloudflare.
+- Après une fusion dans `main`, les aperçus de la pull request fusionnée sont retirés de l’historique Cloudflare Pages. Les aperçus des pull requests ouvertes et le site public restent accessibles.
 - L’accueil servi sur `https://antoinegreuzard.fr/` déclare cette adresse comme URL canonique.

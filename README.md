@@ -47,6 +47,10 @@ Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que
 
 Pour réessayer la synchronisation du commit courant, lancer manuellement **Suivi Cloudflare Pages** sur `main`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
+Après la fusion dans `main` d’une pull request provenant de ce dépôt, le workflow **Nettoyage des aperçus Cloudflare Pages** supprime les aperçus associés à cette pull request. Les aperçus des pull requests ouvertes restent accessibles. Pour relancer le nettoyage, lancer le workflow sur `main` et renseigner le numéro de la pull request fusionnée dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+
+Dans l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`, renseigner la variable `CLOUDFLARE_PAGES_ACCOUNT_ID` avec l’identifiant du compte Cloudflare et le secret `CLOUDFLARE_PAGES_CLEANUP_TOKEN` avec un jeton limité à ce compte et à la permission **Pages Write**. Le nettoyage est suivi dans **Actions** avec `deployment: false`. [API Cloudflare Pages](https://developers.cloudflare.com/api/pages/deployments/methods/delete/)
+
 Le site utilise `https://antoinegreuzard.fr/` comme URL publique. Le domaine racine doit être associé au projet `carnet-architecture-antoine` dans **Domaines personnalisés**. Sa zone DNS doit être active sur le même compte Cloudflare. Avant de modifier les serveurs de noms chez IONOS, recopier et vérifier les enregistrements existants dans Cloudflare, en particulier ceux de la messagerie IONOS. [Configuration des domaines personnalisés dans Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Modification des serveurs de noms chez IONOS](https://www.ionos.fr/assistance/domaines/utiliser-ses-propres-serveurs-de-noms/utiliser-son-propre-serveur-de-noms-pour-un-domaine/).
 
 Pour servir localement le résultat du build, lancer `npm run build` puis `npm run preview`.
