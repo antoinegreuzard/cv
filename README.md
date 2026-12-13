@@ -62,6 +62,8 @@ Le nettoyage inclut un aperçu publié avant l’ouverture de la pull request lo
 
 Le workflow vérifie dans Cloudflare l’absence de chaque aperçu par son identifiant, puis marque l’entrée GitHub correspondante comme inactive. L’entrée reste dans l’historique et GitHub peut afficher **Destroyed** pour cet aperçu temporaire. Une relance du nettoyage reprend une mise à jour de statut en échec. [Statuts de déploiement GitHub](https://docs.github.com/en/rest/deployments/statuses#create-a-deployment-status)
 
+Le journal du nettoyage signale chaque inscription effectuée pendant le nettoyage. Dans GitHub Deployments, l’historique du déploiement correspondant conserve le statut `success` de la publication et le statut `inactive` ajouté après la suppression.
+
 Cloudflare peut refuser la suppression du dernier aperçu d’une branche. Le workflow poursuit le nettoyage des autres aperçus et signale les suppressions en échec dans **Actions**. [Guide Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/api/#delete-old-deployments-after-a-week)
 
 Dans l’environnement GitHub `cloudflare-pages-preview-cleanup`, réservé à `main`, renseigner la variable `CLOUDFLARE_PAGES_ACCOUNT_ID` avec l’identifiant du compte Cloudflare et le secret `CLOUDFLARE_PAGES_CLEANUP_TOKEN` avec un jeton limité à ce compte et à la permission **Pages Write**. Le nettoyage est suivi dans **Actions** avec `deployment: false`. [API Cloudflare Pages](https://developers.cloudflare.com/api/pages/deployments/methods/delete/)
