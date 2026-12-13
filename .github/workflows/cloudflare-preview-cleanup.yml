@@ -93,28 +93,67 @@ jobs:
               return active.id;
             }
 
+            const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+            const environment = `preview-pr-${number}`;
+            const task = 'deploy:cloudflare-pages';
+            const deploymentScope = { owner, repo, environment, task };
+            const records = (await github.paginate(github.rest.repos.listDeployments, {
+              ...deploymentScope, per_page: 100
+            })).filter(record => record.environment === environment && record.task === task &&
+              record.production_environment === false && record.transient_environment === true &&
+              uuid.test(record.payload?.cloudflare_deployment_id ?? ''));
+
+            async function latestDeploymentState(id) {
+              const { data: [latest] } = await github.rest.repos.listDeploymentStatuses({
+                owner, repo, deployment_id: id, per_page: 1
+              });
+              return latest?.state;
+            }
+
+            async function recordPublishedPreview(preview) {
+              const id = preview.id;
+              const sha = preview.deployment_trigger?.metadata?.commit_hash;
+              if (!/^[a-f0-9]{40}$/.test(sha ?? '')) throw new Error('Commit de l’aperçu Cloudflare invalide.');
+
+              let record = records.find(record => record.payload.cloudflare_deployment_id === id);
+              if (record) {
+                if (record.sha !== sha) throw new Error('Le déploiement GitHub correspond à un autre commit.');
+                const state = await latestDeploymentState(record.id);
+                if (state === 'success' || state === 'inactive') return;
+              } else {
+                const completedAt = preview.latest_stage.ended_on ?? preview.modified_on;
+                if (!Number.isFinite(Date.parse(completedAt))) throw new Error('Date de publication Cloudflare invalide.');
+                ({ data: record } = await github.rest.repos.createDeployment({
+                  ...deploymentScope, ref: sha, auto_merge: false, required_contexts: [],
+                  transient_environment: true, production_environment: false,
+                  description: `Aperçu Cloudflare Pages de la PR #${number}`,
+                  payload: { cloudflare_deployment_id: id, cloudflare_completed_at: completedAt }
+                }));
+                records.push(record);
+              }
+
+              await github.rest.repos.createDeploymentStatus({
+                owner, repo, deployment_id: record.id, state: 'success', auto_inactive: false,
+                environment_url: `https://${id.slice(0, 8)}.${project}.pages.dev/`,
+                log_url: `https://dash.cloudflare.com/?to=/${account}/pages/view/${project}/${id}`,
+                description: 'Publication confirmée par Cloudflare Pages'
+              });
+              core.notice(`Aperçu Cloudflare ${id} inscrit dans GitHub Deployments.`);
+            }
+
             const removed = new Set();
             async function syncInactiveDeployments() {
-              const environment = `preview-pr-${number}`;
-              const task = 'deploy:cloudflare-pages';
-              const rows = await github.paginate(github.rest.repos.listDeployments, {
-                owner, repo, environment, task, per_page: 100
-              });
-              if (rows.length === 0) return;
-
+              if (records.length === 0) return;
               const activeId = await activeProduction();
               let inactive = 0;
               let failed = 0;
-              for (const deployment of rows) {
-                const id = deployment.payload?.cloudflare_deployment_id;
-                if (deployment.environment !== environment || deployment.task !== task ||
-                    deployment.production_environment !== false || deployment.transient_environment !== true ||
-                    id === activeId || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id ?? '')) continue;
+              for (const deployment of records) {
+                const id = deployment.payload.cloudflare_deployment_id;
+                if (id === activeId) continue;
 
                 try {
                   const query = { owner, repo, deployment_id: deployment.id };
-                  const { data: [latest] } = await github.rest.repos.listDeploymentStatuses({ ...query, per_page: 1 });
-                  if (latest?.state === 'inactive') continue;
+                  if (await latestDeploymentState(deployment.id) === 'inactive') continue;
                   if (!removed.has(id) && await cloudflare(`/deployments/${id}`, { allowMissing: true })) continue;
 
                   await github.rest.repos.createDeploymentStatus({
@@ -181,23 +220,28 @@ jobs:
             let deleted = 0;
             let failed = 0;
             for (const id of candidates) {
-              if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error('Identifiant de déploiement invalide.');
+              if (!uuid.test(id)) throw new Error('Identifiant de déploiement invalide.');
               const path = `/deployments/${id}`;
               const current = await cloudflare(path, { allowMissing: true });
-              if (!current || !eligible(current.result)) continue;
+              if (!current || current.result?.id !== id || !eligible(current.result)) continue;
               if (await branchInUse()) break;
 
               if (id === await activeProduction()) continue;
 
               const force = current.result.aliases?.length ? '?force=true' : '';
               try {
+                const stage = current.result.latest_stage;
+                if (!current.result.is_skipped && stage?.name === 'deploy' && stage.status === 'success') {
+                  await recordPublishedPreview(current.result);
+                  if (await branchInUse()) break;
+                }
                 if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
                 removed.add(id);
               } catch (error) {
                 failed++;
-                core.warning(`Suppression de l’aperçu ${id} en échec. ${error.message}`);
+                core.warning(`Nettoyage de l’aperçu ${id} en échec. ${error.message}`);
               }
             }
             core.notice(`Pull request #${number} : ${deleted} aperçu(s) supprimé(s).`);
             await syncInactiveDeployments();
-            if (failed > 0) core.setFailed(`Suppression non confirmée pour ${failed} aperçu(s).`);
+            if (failed > 0) core.setFailed(`Nettoyage non confirmé pour ${failed} aperçu(s).`);
