@@ -299,6 +299,7 @@ function githubPreview(id, overrides = {}) {
 function cleanupScenario({
 	cloudflarePreviews,
 	records,
+	mergedPull = pull({ state: 'closed', merged: true }),
 	open = [],
 	protectedIds = [],
 	ambiguousIds = [],
@@ -354,16 +355,19 @@ function cleanupScenario({
 
 	const github = githubClient({
 		pulls: {
-			get: async () => ({ data: pull({ state: 'closed', merged: true }) }),
+			get: async ({ pull_number: number }) => {
+				assert.equal(number, mergedPull.number);
+				return { data: mergedPull };
+			},
 			list: async () => ({ data: open }),
-			listCommits: async () => ({ data: [{ sha: headSha }] })
+			listCommits: async () => ({ data: [{ sha: mergedPull.head.sha }] })
 		},
 		repos: {
 			getBranch: async () => {
 				throw Object.assign(new Error('Branche supprimée'), { status: 404 });
 			},
 			listDeployments: async ({ environment, task }) => {
-				assert.equal(environment, 'preview-pr-16');
+				assert.equal(environment, `preview-pr-${mergedPull.number}`);
 				assert.equal(task, 'deploy:cloudflare-pages');
 				return { data: records };
 			},
@@ -388,7 +392,7 @@ function cleanupScenario({
 			invoke(deletePreviews, github, {
 				context: workflowContext('workflow_dispatch'),
 				env: {
-					REQUESTED_PULL_REQUEST: '16',
+					REQUESTED_PULL_REQUEST: String(mergedPull.number),
 					CLOUDFLARE_PAGES_ACCOUNT_ID: account,
 					CLOUDFLARE_PAGES_CLEANUP_TOKEN: 'mock-only'
 				},
@@ -463,6 +467,56 @@ test('préserve les aperçus dont l’alias tronqué sert à une PR ouverte', as
 		cloudflarePreviews: [existing],
 		records: [githubPreview(existing.id)],
 		open: [pull({ number: 17, head: { ...pull().head, ref: `${branch}-autre` } })]
+	});
+	const result = await scenario.clean();
+	assert.deepEqual(scenario.deletes, []);
+	assert.deepEqual(scenario.updates, []);
+	assert.deepEqual(result.failures, []);
+});
+
+const depfuPull = pull({
+	number: 20,
+	state: 'closed',
+	merged: true,
+	head: { ...pull().head, ref: 'depfu/update/npm/@fontsource/inter-5.3.2' }
+});
+const depfuPreview = cloudflarePreview(20, {
+	aliases: [`https://depfu-update-npm--fontsource.${project}.pages.dev`],
+	deployment_trigger: {
+		type: 'github:push',
+		metadata: { branch: depfuPull.head.ref, commit_hash: depfuPull.head.sha }
+	}
+});
+const depfuRecord = githubPreview(depfuPreview.id, { environment: 'preview-pr-20' });
+
+test('supprime l’aperçu Depfu avec son double tiret et désactive la publication GitHub', async () => {
+	const distinctPull = pull({
+		number: 21,
+		head: { ...pull().head, ref: 'depfu/update/npm/fontsource/inter-5.3.2' }
+	});
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [depfuPreview],
+		records: [depfuRecord],
+		mergedPull: depfuPull,
+		open: [distinctPull]
+	});
+	const result = await scenario.clean();
+	assert.deepEqual(scenario.deletes, [{ id: depfuPreview.id, force: 'true' }]);
+	assert.deepEqual(scenario.updates, [depfuRecord.id]);
+	assert.equal(scenario.states.get(depfuRecord.id), 'inactive');
+	assert.deepEqual(result.failures, []);
+});
+
+test('préserve l’aperçu Depfu si une PR ouverte partage son alias à double tiret', async () => {
+	const matchingPull = pull({
+		number: 21,
+		head: { ...pull().head, ref: 'depfu/update/npm/@fontsource/roboto-5.3.2' }
+	});
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [depfuPreview],
+		records: [depfuRecord],
+		mergedPull: depfuPull,
+		open: [matchingPull]
 	});
 	const result = await scenario.clean();
 	assert.deepEqual(scenario.deletes, []);
