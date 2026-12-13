@@ -23,7 +23,7 @@
 - Générer un site statique avec SvelteKit, TypeScript et Sass pour Cloudflare Pages Free.
 - Publier automatiquement le site sur Cloudflare Pages à chaque push sur `main` via l’intégration Git.
 - Répertorier dans l’onglet **Deployments** de GitHub les publications de production et les aperçus des pull requests ouvertes du dépôt vers `main` confirmés par Cloudflare Pages.
-- Supprimer automatiquement les aperçus Cloudflare Pages des pull requests du dépôt fusionnées dans `main`, en conservant ceux des pull requests ouvertes et les déploiements de production.
+- Supprimer automatiquement les aperçus Cloudflare Pages des pull requests du dépôt vers `main` après leur fermeture ou leur fusion. Conserver ceux des pull requests ouvertes et les déploiements de production.
 - Conserver le plan et les tâches dans Spec Kit et les vérifications dans GitHub Actions.
 
 ## Critères d’acceptation
@@ -36,7 +36,7 @@
 - Cloudflare Pages génère le dossier `build` et affiche le commit publié en production dans l’historique des déploiements.
 - Le déploiement GitHub de production affiche le SHA publié par Cloudflare Pages et donne accès au site ainsi qu’aux journaux Cloudflare.
 - Après les tests d’une pull request ouverte, son aperçu Cloudflare confirmé figure dans l’environnement GitHub `preview-pr-<numéro>` avec le SHA publié, l’URL de cet aperçu et les journaux Cloudflare.
-- Après une fusion dans `main`, le nettoyage enregistre les aperçus déjà publiés avec succès qui manquent dans GitHub Deployments. Chaque entrée identifie l’aperçu Cloudflare et le SHA publié. Un aperçu reste disponible si son enregistrement échoue. Une relance réutilise l’entrée existante.
-- Le nettoyage retire les aperçus éligibles de la pull request fusionnée de l’historique Cloudflare Pages. Les aperçus des pull requests ouvertes et le site public restent accessibles.
+- Avant de supprimer les aperçus d’une pull request fermée, avec ou sans fusion, le nettoyage enregistre les aperçus déjà publiés avec succès qui manquent dans GitHub Deployments. Chaque entrée identifie l’aperçu Cloudflare et le SHA publié. Un aperçu reste disponible si son enregistrement échoue. Une relance réutilise l’entrée existante.
+- Le nettoyage retire les aperçus éligibles créés au plus tard à la fermeture ou à la fusion de la pull request. Les aperçus des pull requests ouvertes ou rouvertes, ceux qui partagent leur alias et le site public restent accessibles.
 - Le nettoyage marque chaque aperçu GitHub comme inactif après confirmation de sa disparition par Cloudflare et conserve l’entrée dans l’historique. Une relance du workflow peut terminer cette mise à jour de statut.
 - L’accueil servi sur `https://antoinegreuzard.fr/` déclare cette adresse comme URL canonique.

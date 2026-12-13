@@ -54,9 +54,11 @@ Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que
 
 Pour relancer le suivi, exécuter manuellement **Suivi Cloudflare Pages** sur `main`. Renseigner `pull_request` avec le numéro d’une PR ouverte pour enregistrer son aperçu ou laisser ce champ vide pour synchroniser la production. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Après un push sur `main`, le workflow **Nettoyage des aperçus Cloudflare Pages** vérifie que le commit correspond à la fusion d’une pull request provenant de ce dépôt, puis supprime les aperçus de cette pull request. Les aperçus des pull requests ouvertes restent accessibles. Pour relancer le nettoyage, lancer le workflow sur `main` et renseigner le numéro de la pull request fusionnée dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+Le workflow **Nettoyage des aperçus Cloudflare Pages** traite les pull requests de ce dépôt qui ciblent `main`. Il démarre après un push correspondant à une fusion ou après le signal de **Fermeture d’une pull request** pour une PR fermée sans fusion. Pour relancer le nettoyage d’une PR fermée, lancer **Nettoyage des aperçus Cloudflare Pages** sur `main` et renseigner son numéro dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Les aperçus sont conservés si la branche a reçu un nouveau commit depuis la fusion ou si son alias sert à une pull request ouverte. Avant de supprimer un aperçu déjà publié avec succès, le nettoyage automatique ou manuel vérifie son inscription dans `preview-pr-<numéro>`. Il réutilise l’entrée correspondant à l’identifiant Cloudflare ou enregistre l’aperçu avec le SHA publié et l’URL propre au déploiement. Si l’enregistrement échoue, l’aperçu reste disponible pour une relance.
+Le nettoyage se limite aux aperçus créés au plus tard à la fermeture ou à la fusion. Il conserve les aperçus si la PR a été rouverte, si la branche a reçu un nouveau commit ou si une PR ouverte utilise la branche ou son alias. La production reste accessible.
+
+Avant de supprimer un aperçu déjà publié avec succès, le nettoyage automatique ou manuel vérifie son inscription dans `preview-pr-<numéro>`. Il réutilise l’entrée correspondant à l’identifiant Cloudflare ou enregistre l’aperçu avec le SHA publié et l’URL propre au déploiement. Si l’enregistrement échoue, l’aperçu reste disponible pour une relance.
 
 Le nettoyage inclut un aperçu publié avant l’ouverture de la pull request lorsque le commit publié fait partie de cette pull request.
 

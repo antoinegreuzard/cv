@@ -3,10 +3,13 @@ name: Nettoyage des aperçus Cloudflare Pages
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: [Fermeture d’une pull request]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pull_request:
-        description: Numéro de la pull request fusionnée
+        description: Numéro de la pull request fermée
         required: true
         type: number
 
@@ -18,7 +21,12 @@ permissions:
 jobs:
   cleanup:
     name: Supprimer les aperçus de la pull request
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -36,10 +44,18 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
+            const closureRun = context.eventName === 'workflow_run' ? context.payload.workflow_run : undefined;
             let number;
             if (context.eventName === 'workflow_dispatch') {
               number = Number(process.env.REQUESTED_PULL_REQUEST);
-            } else {
+            } else if (context.eventName === 'workflow_run') {
+              if (closureRun?.event !== 'pull_request' || closureRun.conclusion !== 'success' ||
+                  closureRun.path !== '.github/workflows/cloudflare-preview-closed.yml' ||
+                  closureRun.head_repository?.id !== context.payload.repository.id) return;
+              const match = /^Fermeture PR #([1-9][0-9]*)$/.exec(closureRun.display_title ?? '');
+              if (!match) return;
+              number = Number(match[1]);
+            } else if (context.eventName === 'push') {
               const pulls = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
                 owner, repo, commit_sha: context.sha, per_page: 100
               });
@@ -50,15 +66,25 @@ jobs:
                 return;
               }
               number = merged.number;
+            } else {
+              return;
             }
             if (!Number.isSafeInteger(number) || number < 1) throw new Error('Numéro de pull request invalide.');
 
             const prQuery = { owner, repo, pull_number: number };
             const { data: pr } = await github.rest.pulls.get(prQuery);
-            if (!pr.merged || pr.base.ref !== 'main' || pr.head.repo?.id !== pr.base.repo.id ||
-                pr.head.ref === 'main') {
-              core.notice(`La pull request #${number} ne correspond pas à une fusion interne vers main.`);
+            if (pr.state !== 'closed' || pr.base.ref !== 'main' || pr.head.repo?.id !== pr.base.repo.id ||
+                pr.head.ref === 'main' || (context.eventName === 'push' && !pr.merged) ||
+                (closureRun && (pr.merged || closureRun.head_branch !== pr.head.ref ||
+                  closureRun.head_sha !== pr.head.sha))) {
+              core.notice(`La pull request #${number} ne correspond pas à une fermeture éligible vers main.`);
               return;
+            }
+
+            const openedAt = Date.parse(pr.created_at);
+            const endedAt = Date.parse(pr.merged ? pr.merged_at : pr.closed_at);
+            if (!Number.isFinite(openedAt) || !Number.isFinite(endedAt) || endedAt < openedAt) {
+              throw new Error('Dates de la pull request invalides.');
             }
 
             const account = process.env.CLOUDFLARE_PAGES_ACCOUNT_ID;
@@ -175,12 +201,17 @@ jobs:
             // Cloudflare Pages replaces each non-alphanumeric character and limits aliases to 28 characters.
             const slug = ref => ref.toLowerCase().replace(/[^a-z0-9]/g, '-')
               .replace(/^-|-$/g, '').slice(0, 28).replace(/-$/, '');
-            const alias = `https://${slug(branch)}.${project}.pages.dev`;
+            const branchSlug = slug(branch);
+            // Cloudflare can append a four-character suffix to disambiguate preview aliases.
+            const aliasPattern = new RegExp(`^https://${branchSlug}(?:-[a-z0-9]{4})?\\.${project}\\.pages\\.dev/?$`);
 
-            async function branchInUse() {
+            async function branchInUse(aliases = []) {
               const open = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
-              if (open.some(other => other.head.repo?.id === pr.head.repo.id &&
-                  slug(other.head.ref) === slug(branch))) return true;
+              if (open.some(other => {
+                if (other.head.repo?.id !== pr.head.repo.id) return false;
+                const otherSlug = slug(other.head.ref);
+                return otherSlug === branchSlug || aliases.includes(`https://${otherSlug}.${project}.pages.dev`);
+              })) return true;
 
               try {
                 const { data } = await github.rest.repos.getBranch({ owner, repo, branch });
@@ -199,15 +230,13 @@ jobs:
 
             const commits = await github.paginate(github.rest.pulls.listCommits, { ...prQuery, per_page: 100 });
             const prShas = new Set([pr.head.sha, ...commits.map(commit => commit.sha)]);
-            const openedAt = Date.parse(pr.created_at);
-            const mergedAt = Date.parse(pr.merged_at);
             const eligible = deployment => {
               const trigger = deployment.deployment_trigger;
               const timestamp = Date.parse(deployment.created_on);
               return deployment.environment === 'preview' && trigger?.type === 'github:push' &&
-                trigger.metadata?.branch === branch && timestamp <= mergedAt &&
+                trigger.metadata?.branch === branch && timestamp <= endedAt &&
                 (timestamp >= openedAt || prShas.has(trigger.metadata.commit_hash)) &&
-                (deployment.aliases ?? []).every(value => value === alias);
+                (deployment.aliases ?? []).every(value => aliasPattern.test(value));
             };
 
             const candidates = new Set();
@@ -224,16 +253,17 @@ jobs:
               const path = `/deployments/${id}`;
               const current = await cloudflare(path, { allowMissing: true });
               if (!current || current.result?.id !== id || !eligible(current.result)) continue;
-              if (await branchInUse()) break;
+              const aliases = (current.result.aliases ?? []).map(value => value.replace(/\/$/, ''));
+              if (await branchInUse(aliases)) break;
 
               if (id === await activeProduction()) continue;
 
-              const force = current.result.aliases?.length ? '?force=true' : '';
+              const force = aliases.length ? '?force=true' : '';
               try {
                 const stage = current.result.latest_stage;
                 if (!current.result.is_skipped && stage?.name === 'deploy' && stage.status === 'success') {
                   await recordPublishedPreview(current.result);
-                  if (await branchInUse()) break;
+                  if (await branchInUse(aliases)) break;
                 }
                 if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
                 removed.add(id);
