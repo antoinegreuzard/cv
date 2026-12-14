@@ -321,7 +321,9 @@ function cleanupScenario({
 	detailOverrides = new Map(),
 	protectedIds = [],
 	ambiguousIds = [],
+	delayAbsenceOnce = [],
 	failStatusOnce = [],
+	failDeleteOnce = [],
 	failCreateOnce = [],
 	failSuccessOnce = [],
 	initialStates = new Map()
@@ -339,7 +341,9 @@ function cleanupScenario({
 	const deletes = [];
 	const writes = [];
 	const cloudflareRequests = [];
+	const pendingCloudflareDeletions = new Set();
 	const failedWrites = new Set(failStatusOnce);
+	const failedDeletions = new Set(failDeleteOnce);
 	const failedCreates = new Set(failCreateOnce);
 	const failedSuccesses = new Set(failSuccessOnce);
 	let nextGithubId = 1000;
@@ -378,12 +382,16 @@ function cleanupScenario({
 			if (protectedIds.includes(id)) {
 				return Response.json({ success: false, errors: [{ code: 12345 }] }, { status: 409 });
 			}
-			assert.ok(live.delete(id), 'Aperçu à supprimer présent chez Cloudflare');
+			assert.ok(live.has(id), 'Aperçu à supprimer présent chez Cloudflare');
+			if (delayAbsenceOnce.includes(id)) pendingCloudflareDeletions.add(id);
+			else live.delete(id);
 			return Response.json({ success: true, result: null });
 		}
 		assert.equal(options.method, 'GET');
 		if (live.has(id)) {
-			return Response.json({ success: true, result: detailOverrides.get(id) ?? live.get(id) });
+			const result = detailOverrides.get(id) ?? live.get(id);
+			if (pendingCloudflareDeletions.delete(id)) live.delete(id);
+			return Response.json({ success: true, result });
 		}
 		const code = ambiguousIds.includes(id) ? 12345 : 8000009;
 		return Response.json({ success: false, errors: [{ code }] }, { status: 404 });
@@ -448,6 +456,19 @@ function cleanupScenario({
 				if (request.state === 'inactive') updates.push(request.deployment_id);
 				writes.push({ type: request.state, id, request });
 				states.set(request.deployment_id, request.state);
+			},
+			deleteDeployment: async (request) => {
+				const { deployment_id: id } = request;
+				assert.deepEqual(request, { ...repo, deployment_id: id });
+				const index = deployments.findIndex((deployment) => deployment.id === id);
+				assert.ok(index !== -1, 'Publication GitHub à supprimer présente');
+				assert.equal(states.get(id), 'inactive');
+				const cloudflareId = deployments[index].payload.cloudflare_deployment_id;
+				assert.equal(live.has(cloudflareId), false);
+				if (failedDeletions.delete(id)) throw new Error('GitHub temporairement indisponible');
+				deployments.splice(index, 1);
+				states.delete(id);
+				writes.push({ type: 'delete-github', id: cloudflareId, request });
 			}
 		}
 	});
@@ -474,7 +495,7 @@ function cleanupScenario({
 	};
 }
 
-test('poursuit le nettoyage après un refus et désactive seulement les aperçus confirmés absents', async () => {
+test('poursuit le nettoyage et supprime seulement les entrées GitHub des aperçus confirmés absents', async () => {
 	const protectedPreview = cloudflarePreview(1, { aliases: [alias] });
 	const eligible = cloudflarePreview(2);
 	const customAlias = cloudflarePreview(3, { aliases: ['https://custom.example.test'] });
@@ -502,6 +523,10 @@ test('poursuit le nettoyage après un refus et désactive seulement les aperçus
 		{ id: eligible.id, force: null }
 	]);
 	assert.deepEqual(scenario.updates, [102, previous.id]);
+	assert.deepEqual(
+		scenario.deployments.map(({ id }) => id),
+		[101, 103, 199, ambiguous.id, otherPull.id]
+	);
 	assert.ok(warnings.some((warning) => warning.includes(protectedPreview.id)));
 	assert.ok(warnings.some((warning) => warning.includes(String(ambiguous.id))));
 	assert.equal(failures.length, 2);
@@ -530,8 +555,80 @@ test('rattrape un échec de mise à jour GitHub après la suppression de l’ape
 	const retry = await scenario.clean();
 	assert.deepEqual(scenario.deletes, [{ id: preview.id, force: 'true' }]);
 	assert.deepEqual(scenario.updates, [record.id]);
-	assert.equal(scenario.states.get(record.id), 'inactive');
+	assert.deepEqual(scenario.deployments, []);
 	assert.deepEqual(retry.failures, []);
+});
+
+test('relance la suppression GitHub après un échec sans réécrire le statut inactif', async () => {
+	const preview = cloudflarePreview(7);
+	const record = githubPreview(preview.id);
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [preview],
+		records: [record],
+		failDeleteOnce: [record.id]
+	});
+
+	const firstRun = await scenario.clean();
+	assert.equal(firstRun.failures.length, 1);
+	assert.deepEqual(scenario.deployments, [record]);
+	assert.equal(scenario.states.get(record.id), 'inactive');
+
+	const retry = await scenario.clean();
+	assert.deepEqual(retry.failures, []);
+	assert.deepEqual(scenario.deployments, []);
+	assert.deepEqual(
+		scenario.writes.map(({ type }) => type),
+		['delete', 'inactive', 'delete-github']
+	);
+});
+
+test('supprime une ancienne entrée inactive uniquement si Cloudflare confirme son absence', async () => {
+	const live = cloudflarePreview(7, { aliases: ['https://custom.example.test'] });
+	const liveRecord = githubPreview(live.id);
+	const absentRecord = githubPreview(uuid(8));
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [live],
+		records: [liveRecord, absentRecord],
+		initialStates: new Map([
+			[liveRecord.id, 'inactive'],
+			[absentRecord.id, 'inactive']
+		])
+	});
+
+	const result = await scenario.clean();
+	assert.deepEqual(result.failures, []);
+	assert.deepEqual(scenario.deployments, [liveRecord]);
+	assert.deepEqual(
+		scenario.writes.map(({ type, id }) => [type, id]),
+		[['delete-github', absentRecord.payload.cloudflare_deployment_id]]
+	);
+});
+
+test('conserve l’entrée GitHub tant que Cloudflare signale encore l’aperçu après sa suppression', async () => {
+	const preview = cloudflarePreview(7);
+	const record = githubPreview(preview.id);
+	const scenario = cleanupScenario({
+		cloudflarePreviews: [preview],
+		records: [record],
+		delayAbsenceOnce: [preview.id]
+	});
+
+	const firstRun = await scenario.clean();
+	assert.equal(firstRun.failures.length, 1);
+	assert.deepEqual(scenario.deployments, [record]);
+	assert.equal(scenario.states.get(record.id), 'success');
+	assert.deepEqual(
+		scenario.writes.map(({ type }) => type),
+		['delete']
+	);
+
+	const retry = await scenario.clean();
+	assert.deepEqual(retry.failures, []);
+	assert.deepEqual(scenario.deployments, []);
+	assert.deepEqual(
+		scenario.writes.map(({ type }) => type),
+		['delete', 'inactive', 'delete-github']
+	);
 });
 
 test('préserve les aperçus dont l’alias tronqué sert à une PR ouverte', async () => {
@@ -558,10 +655,9 @@ test('réutilise une publication existante dont le statut de succès est manquan
 	const result = await scenario.clean();
 	assert.deepEqual(
 		scenario.writes.map(({ type }) => type),
-		['success', 'delete', 'inactive']
+		['success', 'delete', 'inactive', 'delete-github']
 	);
-	assert.deepEqual(scenario.deployments, [record]);
-	assert.equal(scenario.states.get(record.id), 'inactive');
+	assert.deepEqual(scenario.deployments, []);
 	assert.deepEqual(result.failures, []);
 });
 
@@ -593,10 +689,10 @@ test('conserve les aperçus dont l’enregistrement échoue et complète leur ne
 	for (const preview of [missingDeployment, missingStatus, cleanable]) {
 		assert.deepEqual(
 			scenario.writes.filter(({ id }) => id === preview.id).map(({ type }) => type),
-			['create', 'success', 'delete', 'inactive']
+			['create', 'success', 'delete', 'inactive', 'delete-github']
 		);
 	}
-	assert.equal(scenario.states.get(incomplete.id), 'inactive');
+	assert.deepEqual(scenario.deployments, []);
 });
 
 test('préserve un aperçu si son alias est réutilisé après l’enregistrement GitHub', async () => {
@@ -698,9 +794,9 @@ test('nettoie les aperçus publiés avant la fermeture sans fusion et conserve l
 	]);
 	assert.deepEqual(
 		scenario.writes.filter(({ id }) => id === missing.id).map(({ type }) => type),
-		['create', 'success', 'delete', 'inactive']
+		['create', 'success', 'delete', 'inactive', 'delete-github']
 	);
-	assert.equal(scenario.states.get(registeredRecord.id), 'inactive');
+	assert.deepEqual(scenario.deployments, [newerRecord]);
 	assert.equal(scenario.states.get(newerRecord.id), 'success');
 });
 
@@ -714,7 +810,7 @@ test('supprime un aperçu dont Cloudflare a suffixé l’alias de branche', asyn
 	assert.deepEqual(scenario.deletes, [{ id: suffixedPreview.id, force: 'true' }]);
 	assert.deepEqual(
 		scenario.writes.map(({ type }) => type),
-		['create', 'success', 'delete', 'inactive']
+		['create', 'success', 'delete', 'inactive', 'delete-github']
 	);
 });
 
@@ -792,7 +888,7 @@ test('traite une fusion uniquement lors du push sur main', async () => {
 	assert.deepEqual(scenario.deletes, [{ id: preview.id, force: null }]);
 });
 
-test('rattrape manuellement un statut inactif après une fermeture sans fusion', async () => {
+test('termine manuellement la suppression de l’entrée GitHub après une fermeture sans fusion', async () => {
 	const preview = cloudflarePreview(7);
 	const record = githubPreview(preview.id);
 	const scenario = cleanupScenario({
@@ -808,7 +904,7 @@ test('rattrape manuellement un statut inactif après une fermeture sans fusion',
 	const retry = await scenario.clean();
 	assert.deepEqual(retry.failures, []);
 	assert.deepEqual(scenario.deletes, [{ id: preview.id, force: null }]);
-	assert.equal(scenario.states.get(record.id), 'inactive');
+	assert.deepEqual(scenario.deployments, []);
 });
 
 test('rattrape une fermeture sans signal lors du nettoyage programmé', async () => {
@@ -845,7 +941,7 @@ test('rattrape une fermeture sans signal lors du nettoyage programmé', async ()
 	assert.deepEqual(scenario.deletes, [{ id: eligible.id, force: null }]);
 	assert.deepEqual(
 		scenario.writes.map(({ type, id }) => [type, id]),
-		['create', 'success', 'delete', 'inactive'].map((type) => [type, eligible.id])
+		['create', 'success', 'delete', 'inactive', 'delete-github'].map((type) => [type, eligible.id])
 	);
 });
 
@@ -873,9 +969,18 @@ test('enregistre l’aperçu Depfu manquant au commit exact avant sa suppression
 	assert.deepEqual(result.failures, []);
 	assert.deepEqual(
 		scenario.writes.map(({ type, id }) => [type, id]),
-		['create', 'success', 'delete', 'inactive'].map((type) => [type, depfuPreview.id])
+		['create', 'success', 'delete', 'inactive', 'delete-github'].map((type) => [
+			type,
+			depfuPreview.id
+		])
 	);
-	const [{ request: deployment }, { request: success }, , { request: inactive }] = scenario.writes;
+	const [
+		{ request: deployment },
+		{ request: success },
+		,
+		{ request: inactive },
+		{ request: removal }
+	] = scenario.writes;
 	assert.equal(deployment.ref, depfuPull.head.sha);
 	assert.equal(deployment.environment, 'preview-pr-20');
 	assert.equal(deployment.task, 'deploy:cloudflare-pages');
@@ -886,18 +991,19 @@ test('enregistre l’aperçu Depfu manquant au commit exact avant sa suppression
 	assert.equal(deployment.payload.cloudflare_deployment_id, depfuPreview.id);
 	assert.equal(deployment.payload.cloudflare_completed_at, completedAt);
 	assert.equal(success.deployment_id, inactive.deployment_id);
+	assert.equal(success.deployment_id, removal.deployment_id);
 	assert.equal(success.environment_url, `https://00000020.${project}.pages.dev/`);
 	assert.equal(success.log_url, dashboardPath(depfuPreview.id));
-	assert.equal(scenario.states.get(inactive.deployment_id), 'inactive');
+	assert.deepEqual(scenario.deployments, []);
 	assert.deepEqual(scenario.deletes, [{ id: depfuPreview.id, force: 'true' }]);
 
 	const retry = await scenario.clean();
 	assert.deepEqual(retry.failures, []);
-	assert.equal(scenario.deployments.length, 1);
-	assert.equal(scenario.writes.length, 4);
+	assert.deepEqual(scenario.deployments, []);
+	assert.equal(scenario.writes.length, 5);
 });
 
-test('supprime l’aperçu Depfu avec son double tiret et désactive la publication GitHub', async () => {
+test('supprime l’aperçu Depfu avec son double tiret et l’entrée GitHub correspondante', async () => {
 	const distinctPull = pull({
 		number: 21,
 		head: { ...pull().head, ref: 'depfu/update/npm/fontsource/inter-5.3.2' }
@@ -913,9 +1019,9 @@ test('supprime l’aperçu Depfu avec son double tiret et désactive la publicat
 	assert.deepEqual(scenario.updates, [depfuRecord.id]);
 	assert.deepEqual(
 		scenario.writes.map(({ type }) => type),
-		['delete', 'inactive']
+		['delete', 'inactive', 'delete-github']
 	);
-	assert.equal(scenario.states.get(depfuRecord.id), 'inactive');
+	assert.deepEqual(scenario.deployments, []);
 	assert.deepEqual(result.failures, []);
 });
 
