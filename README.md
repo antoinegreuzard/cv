@@ -54,7 +54,7 @@ Après chaque push sur `main`, le workflow **Suivi Cloudflare Pages** attend que
 
 Pour relancer le suivi, exécuter manuellement **Suivi Cloudflare Pages** sur `main`. Renseigner `pull_request` avec le numéro d’une PR ouverte pour enregistrer son aperçu ou laisser ce champ vide pour synchroniser la production. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
-Le workflow **Nettoyage des aperçus Cloudflare Pages** traite les pull requests de ce dépôt qui ciblent `main`. Il démarre après un push correspondant à une fusion ou après le signal de **Fermeture d’une pull request** pour une PR fermée sans fusion. Une exécution planifiée chaque heure rattrape les fermetures que GitHub n’a pas signalées. Pour relancer le nettoyage d’une PR fermée, lancer **Nettoyage des aperçus Cloudflare Pages** sur `main` et renseigner son numéro dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
+Le workflow **Nettoyage des aperçus Cloudflare Pages** traite les pull requests de ce dépôt qui ciblent `main`. Il démarre après un push correspondant à une fusion ou après le signal de **Fermeture d’une pull request** pour une PR fermée sans fusion. Une exécution planifiée chaque heure réexamine les PR fermées sans fusion. Pour relancer le nettoyage d’une PR fermée, avec ou sans fusion, lancer **Nettoyage des aperçus Cloudflare Pages** sur `main` et renseigner son numéro dans `pull_request`. [Actions sur GitHub](https://github.com/antoinegreuzard/cv/actions)
 
 Le nettoyage se limite aux aperçus créés au plus tard à la fermeture ou à la fusion. Il conserve les aperçus si la PR a été rouverte, si la branche a reçu un nouveau commit ou si une PR ouverte utilise la branche ou son alias. La production reste accessible.
 
@@ -62,9 +62,7 @@ Avant de supprimer un aperçu déjà publié avec succès, le nettoyage automati
 
 Le nettoyage inclut un aperçu publié avant l’ouverture de la pull request lorsque le commit publié fait partie de cette pull request.
 
-Le workflow vérifie dans Cloudflare l’absence de chaque aperçu par son identifiant, puis marque l’entrée GitHub correspondante comme inactive. L’entrée reste dans l’historique et GitHub peut afficher **Destroyed** pour cet aperçu temporaire. Une relance du nettoyage reprend une mise à jour de statut en échec. [Statuts de déploiement GitHub](https://docs.github.com/en/rest/deployments/statuses#create-a-deployment-status)
-
-Le journal du nettoyage signale chaque inscription effectuée pendant le nettoyage. Dans GitHub Deployments, l’historique du déploiement correspondant conserve le statut `success` de la publication et le statut `inactive` ajouté après la suppression.
+Le workflow vérifie dans Cloudflare l’absence de chaque aperçu par son identifiant. Il marque ensuite l’entrée GitHub correspondante comme inactive si nécessaire, puis la supprime définitivement de **Deployments**. Une relance peut terminer un nettoyage interrompu, y compris si l’entrée GitHub est déjà inactive. [Suppression d’un déploiement GitHub](https://docs.github.com/en/rest/deployments/deployments#delete-a-deployment)
 
 Cloudflare peut refuser la suppression du dernier aperçu d’une branche. Le workflow poursuit le nettoyage des autres aperçus et signale les suppressions en échec dans **Actions**. [Guide Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/api/#delete-old-deployments-after-a-week)
 

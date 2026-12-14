@@ -8,7 +8,7 @@ Le build statique est vérifié avec Svelte Check, ESLint, Prettier, Vitest et P
 
 Playwright teste aussi les réponses du build, les ressources chargées, les budgets de poids, la navigation au clavier et les règles WCAG vérifiables par axe-core. Les tests de sécurité vérifient la publication des seuls fichiers publics et les liens externes en HTTPS. GitHub Actions audite les dépendances npm et signale les vulnérabilités de sévérité élevée ou critique par un échec du job.
 
-Les scripts de suivi et de nettoyage Cloudflare exécutés par GitHub Actions sont testés avec des réponses d’API simulées. Les scénarios vérifient la sélection du commit et de l’aperçu, l’enregistrement des entrées manquantes avant la suppression, la déduplication et la reprise de la synchronisation après une suppression.
+Les scripts de suivi et de nettoyage Cloudflare exécutés par GitHub Actions sont testés avec des réponses d’API simulées. Les scénarios vérifient la sélection du commit et de l’aperçu, l’enregistrement des entrées manquantes avant la suppression, la déduplication et la reprise du nettoyage après un échec.
 
 Cloudflare Pages suit la branche `main` du dépôt GitHub. À chaque push, son système de build v3 utilise la version de Node.js de `.node-version`, exécute `npm run build` à la racine du dépôt et publie le dossier `build` sur le domaine du site.
 
@@ -26,4 +26,4 @@ Avant la suppression d’un aperçu déjà publié avec succès, le nettoyage v�
 
 Un échec d’enregistrement ou un refus de suppression est signalé dans le journal. Le workflow traite ensuite les autres aperçus éligibles et indique les échecs en fin d’exécution.
 
-Après le nettoyage automatique ou manuel, le workflow vérifie chaque aperçu de `preview-pr-<numéro>` par son identifiant Cloudflare. Il ajoute le statut GitHub `inactive` lorsque Cloudflare confirme l’absence de cet aperçu. Une relance reprend les mises à jour de statut en échec.
+Après le nettoyage automatique ou manuel, le workflow vérifie l’absence de chaque aperçu de `preview-pr-<numéro>` auprès de l’API Cloudflare grâce à son identifiant. Il ajoute le statut GitHub `inactive` si nécessaire, puis supprime l’entrée via l’API GitHub. Une relance reprend une désactivation ou une suppression GitHub en échec.

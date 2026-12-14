@@ -190,34 +190,39 @@ jobs:
                 core.notice(`Aperçu Cloudflare ${id} inscrit dans GitHub Deployments.`);
               }
 
-              const removed = new Set();
-              async function syncInactiveDeployments() {
+              const cloudflareDeletions = new Set();
+              async function deleteGitHubDeployments() {
                 if (records.length === 0) return;
                 const activeId = await activeProduction();
-                let inactive = 0;
+                let deleted = 0;
                 let failed = 0;
                 for (const deployment of records) {
                   const id = deployment.payload.cloudflare_deployment_id;
                   if (id === activeId) continue;
 
                   try {
-                    const query = { owner, repo, deployment_id: deployment.id };
-                    if (await latestDeploymentState(deployment.id) === 'inactive') continue;
-                    if (!removed.has(id) && await cloudflare(`/deployments/${id}`, { allowMissing: true })) continue;
+                    if (await cloudflare(`/deployments/${id}`, { allowMissing: true })) {
+                      if (cloudflareDeletions.has(id)) throw new Error(`L’aperçu ${id} est encore présent dans Cloudflare.`);
+                      continue;
+                    }
 
-                    await github.rest.repos.createDeploymentStatus({
-                      ...query, state: 'inactive', auto_inactive: false,
-                      description: 'Aperçu Cloudflare Pages supprimé',
-                      log_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
-                    });
-                    inactive++;
+                    const query = { owner, repo, deployment_id: deployment.id };
+                    if (await latestDeploymentState(deployment.id) !== 'inactive') {
+                      await github.rest.repos.createDeploymentStatus({
+                        ...query, state: 'inactive', auto_inactive: false,
+                        description: 'Aperçu Cloudflare Pages supprimé',
+                        log_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
+                      });
+                    }
+                    await github.rest.repos.deleteDeployment(query);
+                    deleted++;
                   } catch (error) {
                     failed++;
-                    core.warning(`Synchronisation du déploiement GitHub ${deployment.id} en échec. ${error.message}`);
+                    core.warning(`Suppression du déploiement GitHub ${deployment.id} en échec. ${error.message}`);
                   }
                 }
-                core.notice(`Pull request #${number} : ${inactive} déploiement(s) GitHub passé(s) à inactive.`);
-                if (failed > 0) core.setFailed(`Synchronisation GitHub non confirmée pour ${failed} déploiement(s).`);
+                core.notice(`Pull request #${number} : ${deleted} déploiement(s) GitHub supprimé(s).`);
+                if (failed > 0) core.setFailed(`Suppression GitHub non confirmée pour ${failed} déploiement(s).`);
               }
 
               const branch = pr.head.ref;
@@ -247,7 +252,7 @@ jobs:
 
               if (await branchInUse()) {
                 core.notice(`Les aperçus de la branche ${branch} sont encore utilisés.`);
-                await syncInactiveDeployments();
+                await deleteGitHubDeployments();
                 return;
               }
 
@@ -273,7 +278,6 @@ jobs:
               }
               const candidates = new Set(previews.filter(eligible).map(deployment => deployment.id));
 
-              let deleted = 0;
               let failed = 0;
               for (const id of candidates) {
                 if (!uuid.test(id)) throw new Error('Identifiant de déploiement invalide.');
@@ -292,14 +296,15 @@ jobs:
                     await recordPublishedPreview(current.result);
                     if (await branchInUse(aliases)) break;
                   }
-                  if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) deleted++;
-                  removed.add(id);
+                  if (await cloudflare(`${path}${force}`, { method: 'DELETE', allowMissing: true })) {
+                    cloudflareDeletions.add(id);
+                  }
                 } catch (error) {
                   failed++;
                   core.warning(`Nettoyage de l’aperçu ${id} en échec. ${error.message}`);
                 }
               }
-              core.notice(`Pull request #${number} : ${deleted} aperçu(s) supprimé(s).`);
-              await syncInactiveDeployments();
+              core.notice(`Pull request #${number} : ${cloudflareDeletions.size} suppression(s) acceptée(s) par Cloudflare.`);
+              await deleteGitHubDeployments();
               if (failed > 0) core.setFailed(`Nettoyage non confirmé pour ${failed} aperçu(s).`);
             }
