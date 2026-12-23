@@ -32,6 +32,36 @@ const confirmPublication = script(tracking, 'confirm');
 const recordDeployment = script(tracking, 'record');
 const deletePreviews = script(cleanup, 'cleanup');
 
+test('épingle les actions GitHub Script à des commits immuables', () => {
+	for (const [workflowName, definition] of Object.entries({ tracking, cleanup })) {
+		for (const [jobName, job] of Object.entries(definition.jobs)) {
+			for (const step of job.steps ?? []) {
+				if (step.uses?.startsWith('actions/github-script@')) {
+					assert.match(
+						step.uses,
+						/^actions\/github-script@[0-9a-f]{40}$/,
+						`${workflowName}.${jobName} doit épingler GitHub Script à un commit`
+					);
+				}
+			}
+		}
+	}
+});
+
+test('conserve les permissions et identifiants minimaux du nettoyage', () => {
+	const [cleanupStep] = cleanup.jobs.cleanup.steps;
+	assert.deepEqual(cleanup.permissions, {
+		contents: 'read',
+		deployments: 'write',
+		'pull-requests': 'read'
+	});
+	assert.deepEqual(cleanupStep.env, {
+		REQUESTED_PULL_REQUEST: '${{ inputs.pull_request }}',
+		CLOUDFLARE_PAGES_ACCOUNT_ID: '${{ vars.CLOUDFLARE_PAGES_ACCOUNT_ID }}',
+		CLOUDFLARE_PAGES_CLEANUP_TOKEN: '${{ secrets.CLOUDFLARE_PAGES_CLEANUP_TOKEN }}'
+	});
+});
+
 function uuid(number) {
 	return `${String(number).padStart(8, '0')}-aaaa-bbbb-cccc-dddddddddddd`;
 }

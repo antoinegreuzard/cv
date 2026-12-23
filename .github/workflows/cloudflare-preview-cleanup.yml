@@ -38,7 +38,7 @@ jobs:
       group: cloudflare-pages-preview-cleanup
       queue: max
     steps:
-      - uses: actions/github-script@v9
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           REQUESTED_PULL_REQUEST: ${{ inputs.pull_request }}
           CLOUDFLARE_PAGES_ACCOUNT_ID: ${{ vars.CLOUDFLARE_PAGES_ACCOUNT_ID }}
