@@ -33,7 +33,7 @@
 		"prettier-plugin-svelte": "^4.1.1",
 		"sass": "^1.109.0",
 		"svelte": "^5.63.0",
-		"svelte-check": "^4.7.8",
+		"svelte-check": "^4.8.2",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.72.2",
 		"vite": "^8.4.5",
