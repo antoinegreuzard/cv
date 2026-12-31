@@ -23,7 +23,7 @@
 		"@playwright/test": "^1.66.1",
 		"@sveltejs/adapter-static": "^4.0.2",
 		"@sveltejs/kit": "^3.7.0",
-		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"@types/node": "^24",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
